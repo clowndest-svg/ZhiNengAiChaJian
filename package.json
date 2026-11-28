@@ -1,0 +1,36 @@
+{
+  "name": "bizhi-companion",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "小知（BiZhi）全功能多 Agent 插件：免 API Key 复用宿主 Agent 模型、Agent 内全功能设置、QQ 远程控 Agent、三层潮汐记忆与多平台运营",
+  "bin": {
+    "bizhi-mcp": "src/mcp-server.js"
+  },
+  "scripts": {
+    "start": "node --import ./tools/project-env.mjs src/index.js",
+    "dev": "node --import ./tools/project-env.mjs --watch src/index.js",
+    "mcp": "node src/mcp-server.js",
+    "install:agent": "node tools/install-agent.mjs",
+    "test": "node --import ./tools/project-env.mjs tools/test.mjs",
+    "test:local": "node --import ./tools/project-env.mjs tools/test.mjs --local",
+    "test:plugin": "node --import ./tools/project-env.mjs --test tests/agent-llm.test.js tests/mcp-server.test.js tests/install-agent.test.js tests/assets-root.test.js",
+    "check": "node --import ./tools/project-env.mjs tools/check.mjs",
+    "test:browser": "node --import ./tools/project-env.mjs --test --test-concurrency=1 tests/browser.e2e.js tests/presence.e2e.js tests/settings-layout.e2e.js tests/remote-console.e2e.js tests/layout-toolbar.e2e.js tests/douyin-comments.e2e.js tests/social-news.e2e.js tests/logs-view.e2e.js",
+    "audit:ui": "node tools/ui-audit.mjs",
+    "tts:install-local": "node tools/install-local-tts.mjs",
+    "smoke": "node tools/smoke-llm.js"
+  },
+  "engines": {
+    "node": ">=22.16"
+  },
+  "dependencies": {
+    "ws": "^8.22.0"
+  },
+  "optionalDependencies": {
+    "sherpa-onnx-node": "^2.0.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.1"
+  }
+}

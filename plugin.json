@@ -1,0 +1,18 @@
+{
+  "name": "bizhi-companion",
+  "displayName": "小知（BiZhi）全功能 AI 伴侣与多平台运营插件",
+  "version": "1.0.0",
+  "description": "免 API Key 直接复用宿主 Agent 模型驱动小知：支持长期潮汐记忆、自我档案、QQ/QQ空间/小红书/X/抖音运营、语音合成与 RVC 变声、QQ 远程控制 Agent，以及在 Agent 内完成全部设置。",
+  "logo": "assets/avatar.png",
+  "author": {
+    "name": "clowndest-svg",
+    "url": "https://github.com/clowndest-svg/ZhiNengAiChaJian"
+  },
+  "homepage": "https://github.com/clowndest-svg/ZhiNengAiChaJian",
+  "repository": "https://github.com/clowndest-svg/ZhiNengAiChaJian",
+  "suggestedPrompts": [
+    "查看小知当前状态，并在 Agent 里帮我配置模型路由、QQ 白名单和主动陪伴参数",
+    "看看 QQ 上主人有没有通过 /agent 发来远程控制指令并处理回复",
+    "打开小红书/抖音/空间运营工作区，帮我生成一条今日动态草稿并检查隐私边界"
+  ]
+}

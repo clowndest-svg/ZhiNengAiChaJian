@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a12">
+  <title>小知 · BiZhi</title>
+  <link rel="icon" href="/assets/avatar.png">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/console-theme.css">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="login-screen hidden" id="loginScreen">
+    <form class="login-card" id="loginForm">
+      <h1>小知控制台</h1>
+      <p class="muted">请输入控制台访问密码。</p>
+      <label>密码 <input id="loginPassword" type="password" maxlength="200" autocomplete="current-password" required></label>
+      <button id="loginSubmit" type="submit">登录</button>
+      <p class="login-error" id="loginError"></p>
+      <details><summary>在哪里查看密码？</summary><p class="muted small">电脑项目目录的 <code>.env</code> 文件中，<code>CONSOLE_PASSWORD</code> 是访问密码；未设置时使用 <code>CONSOLE_TOKEN</code>。</p></details>
+      <p class="muted small">登录一次后 30 天内免登录；外网访问也用这个页面。</p>
+    </form>
+  </div>
+  <dialog id="historyDialog" aria-labelledby="historyTitle"><form method="dialog"><button>关闭历史</button></form><h2 id="historyTitle">历史会话</h2><label for="historySessionSelect">选择会话</label><select id="historySessionSelect"></select><div id="historyRows" class="history-rows"></div><button id="historyMoreBtn" type="button">加载更早的消息</button></dialog>
+  <div class="app">
+    <aside class="rail" aria-label="主导航">
+      <div class="logo" title="小知">知</div>
+      <nav class="rail-nav">
+        <button class="rail-btn active" data-view="chat" title="聊天">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H9l-5 4V6Z"/></svg>
+          <span>聊天</span>
+        </button>
+        <button class="rail-btn" data-view="presence" title="陪伴">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/><path d="M9 7.5h.01M15 7.5h.01"/></svg>
+          <span>陪伴</span>
+        </button>
+        <button class="rail-btn" data-view="memory" title="记忆">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-3 0-5 1.8-5 4.2 0 1.4.7 2.5 1.6 3.3-.7.8-1.1 1.8-1.1 2.9 0 2.6 2 4.6 4.5 4.6.7 0 1.3-.1 1.9-.4.6.3 1.2.4 1.9.4 2.5 0 4.5-2 4.5-4.6 0-1.1-.4-2.1-1.1-2.9.9-.8 1.6-1.9 1.6-3.3C19 5.8 17 4 14 4c-.7 0-1.4.1-2 .4-.6-.3-1.3-.4-2-.4Z"/></svg>
+          <span>记忆</span>
+        </button>
+        <button class="rail-btn" data-view="social" title="动态">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg>
+          <span>动态</span>
+        </button>
+        <button class="rail-btn" data-view="logs" title="日志">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+          <span>日志</span>
+        </button>
+        <button class="rail-btn" data-view="settings" title="设置">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+      <div class="rail-foot">
+        <span class="dot" id="railQqDot"></span>
+        <span>QQ</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="top-id">
+          <img src="/assets/avatar.png" alt="小知" class="top-avatar" id="topAvatar">
+          <div class="top-text">
+            <h1 id="topName">小知</h1>
+            <p id="topStatus"><span class="dot"></span><span id="topStatusText">正在连接</span></p>
+          </div>
+        </div>
+        <button class="mood-chip" id="moodChip" title="看看她现在的状态">正在感受…</button>
+        <div class="top-right">
+          <button class="ghost-btn" id="balanceBtn" title="查看 DeepSeek 余额">余额 --</button>
+          <a class="ghost-btn service-link qq-console-shortcut" id="qqConsoleLink" href="http://127.0.0.1:5099/" target="_blank" rel="noopener noreferrer" aria-label="SnowLuma 控制台（新标签页）" hidden><span class="console-full-label">SnowLuma ↗</span><span class="console-short-label">协议端 ↗</span></a>
+          <button class="ghost-btn mobile-only" id="openChatSide" aria-controls="chatSide" aria-expanded="false">详情</button>
+          <button class="ghost-btn" id="openSettings">设置</button>
+        </div>
+      </header>
+
+      <div class="health-banner" id="healthBanner" role="status" aria-live="polite" hidden></div>
+
+      <div class="views">
+        <section class="view active" id="view-chat">
+          <div class="chat-grid">
+            <section class="chat-panel">
+              <button type="button" id="olderMessagesBtn">查看更早的对话</button>
+              <button type="button" id="historyBrowserBtn">查看历史会话</button>
+              <div class="messages" id="messages" aria-live="polite"></div>
+              <div class="typing hidden" id="typing">
+                <img src="/assets/avatar.png" alt="">
+                <span class="dots"><i></i><i></i><i></i></span>
+                <span id="typingText">小知正在输入…</span>
+              </div>
+              <form class="composer" id="chatForm">
+                <div class="image-preview" id="imagePreview"></div>
+                <textarea id="chatInput" rows="1" maxlength="20000" placeholder="和小知说点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
+                <div class="composer-row">
+                  <div class="composer-left">
+                    <button type="button" class="icon-btn" id="imageBtn">添加图片</button>
+                    <button type="button" class="icon-btn" id="voiceBtn">自动朗读：关</button>
+                    <input type="file" id="imageInput" accept="image/*" multiple hidden>
+                  </div>
+                  <div class="composer-right">
+                    <span class="hint" id="composerHint">她记得你们的事</span>
+                    <button type="submit" class="primary-btn" id="sendBtn">发送</button>
+                  </div>
+                </div>
+              </form>
+            </section>
+
+            <aside class="chat-side" id="chatSide">
+              <button class="ghost-btn drawer-close" id="closeChatSide">收起</button>
+              <div class="card profile-card">
+                <div class="profile-head">
+                  <img src="/assets/avatar.png" alt="小知">
+                  <div>
+                    <h2 id="sideName">小知</h2>
+                    <p class="muted" id="sideIntro">有点小傲娇，但很会照顾人的女朋友</p>
+                  </div>
+                </div>
+                <div class="mood-line">
+                  <span class="mood-badge" id="sideMood">正在感受…</span>
+                  <span class="muted small" id="affectionText"></span>
+                </div>
+                <div class="meter"><label>愉悦</label><div class="track"><i id="barValence"></i></div></div>
+                <div class="meter"><label>精力</label><div class="track"><i id="barEnergy"></i></div></div>
+                <div class="meter"><label>亲密度</label><div class="track"><i id="barAffection"></i></div></div>
+                <p class="muted small" id="moodReason"></p>
+              </div>
+
+              <div class="card">
+                <h3>让她做点什么</h3>
+                <div class="quick-grid">
+                  <button data-action="proactive">主动找你</button>
+                  <button data-action="weekly">写周记</button>
+                  <button data-action="daily">写日记</button>
+                  <button data-action="compact">压缩记忆</button>
+                  <button data-action="handover" class="warn">给未来写信</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <h3>最近记住的</h3>
+                <div class="peek-list" id="memoryPeek"></div>
+                <button class="link-btn" data-view="memory">查看全部记忆</button>
+              </div>
+
+              <details class="card diagnostics"><summary>服务与用量</summary><div class="stats-card">
+                <div><span class="muted">今日估算花费</span><strong id="todayCost">--</strong></div>
+                <div><span class="muted">今日 tokens</span><strong id="todayTokens">--</strong></div>
+                <div><span class="muted">本周花费</span><strong id="weekCost">--</strong></div>
+                <div><span class="muted">当前上下文 tokens</span><strong id="sessionTokens">--</strong></div>
+                <div><span class="muted">QQ</span><strong id="qqState">未连接</strong></div>
+              </div><div id="costUsageBreakdown" class="usage-breakdown"></div><p class="muted small">金额按记录中的模型、费率版本和汇率估算，以官方账单为准。历史请求的重试与推理明细可能尚未记录。</p></details>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-presence">
+          <div class="presence-grid">
+            <section class="pet-panel">
+              <div class="pet-stage" id="petStage">
+                <div class="pet-inner" id="petInner">
+                  <img class="pet-figure" id="petFigure" src="/char/normal.png" alt="小知">
+                  <img class="pet-figure pet-next" id="petFigureNext" src="/char/normal.png" alt="">
+                </div>
+                <span class="pet-tag" id="petTag">陪你待着</span>
+                <div class="pet-pip hidden" id="camPip">
+                  <video id="camVideo" playsinline muted></video>
+                  <canvas id="camCanvas" width="640" height="480"></canvas>
+                </div>
+              </div>
+              <div class="caption-bar" id="captionBar" aria-live="polite">她还没开口</div>
+              <div class="presence-row">
+                <button type="button" class="icon-btn" id="camToggleBtn">打开摄像头</button>
+                <button type="button" class="icon-btn" id="camLookBtn">让她看一眼</button>
+                <button type="button" class="icon-btn" id="micBtn">点一下开始说</button>
+                <button type="button" class="icon-btn" id="speakBtn">用她的声音念：关</button>
+                <button type="button" class="icon-btn" id="petWindowBtn">桌宠小窗</button>
+              </div>
+              <div class="presence-row">
+                <label class="inline-label" for="camDeviceSelect">摄像头</label>
+                <select id="camDeviceSelect"><option value="">先打开摄像头才有列表</option></select>
+              </div>
+              <div class="presence-row">
+                <label class="check"><input type="checkbox" id="camAutoToggle"> 过一会儿自己看一眼</label>
+              </div>
+              <div class="chip-row" id="quickChips"></div>
+              <p class="muted small" id="presenceHint">正在检查这台设备能不能用摄像头和麦克风…</p>
+              <audio id="presenceAudio" class="hidden" preload="auto"></audio>
+            </section>
+
+            <aside class="presence-side">
+              <section class="card presence-welcome"><h2>陪你待一会儿</h2><p>可以说说今天的事，也可以安静待着。想让她看看眼前的画面时，先打开摄像头，再点「让她看一眼」。</p><p class="muted">摄像头与麦克风的开关、采集提示始终留在角色旁边。</p></section>
+              <details class="diagnostics" id="presenceDiagnostics"><summary>内在状态与运行详情</summary><p class="muted small">以下是软件模拟状态和本地数据统计，用于了解与调试陪伴行为。</p>
+              <section class="card">
+                <h3>情绪基础（神经递质）</h3>
+                <div class="neuro-list" id="neuroList"><p class="muted small">没开：设置页「陪伴与感官」里打开「神经递质情绪底座」。</p></div>
+                <p class="muted small" id="neuroHint"></p>
+              </section>
+              <section class="card">
+                <h3>她的大脑（真实计数）</h3>
+                <canvas id="brainCanvas" width="520" height="220" aria-label="大脑连接示意"></canvas>
+                <div class="brain-stats" id="brainStats"><p class="muted small">正在数…</p></div>
+                <p class="muted small" id="brainNote"></p>
+              </section>
+              <section class="card">
+                <h3>拟人遗忘曲线</h3>
+                <div class="forget-list" id="forgetList"><p class="muted small">还没有可测的记忆。</p></div>
+                <canvas id="forgetCanvas" width="520" height="180" aria-label="遗忘曲线"></canvas>
+                <p class="muted small" id="forgetNote"></p>
+              </section>
+              <section class="card">
+                <h3>感官记忆</h3>
+                <div class="sense-list" id="senseList"><p class="muted small">还没记过味道、气味或画面。</p></div>
+                <div class="btn-row">
+                  <button type="button" class="icon-btn" id="clearSensesBtn">清空感官记忆</button>
+                </div>
+              </section>
+              <section class="card">
+                <h3>人格锚与配额</h3>
+                <div class="kv-lines" id="presenceBudget"><p class="muted small">正在读…</p></div>
+              </section>
+              </details>
+            </aside>
+          </div>
+        </section>
+
+        <section class="view" id="view-memory">
+          <div class="page">
+            <div class="page-head">
+              <div>
+                <h2>记忆</h2>
+                <p>她说，记忆不是数据库，是你们一起过过的日子。</p>
+              </div>
+              <button class="ghost-btn" id="runDreamBtn">让她睡前想一遍</button>
+              <button class="ghost-btn" id="refreshMemory">刷新</button>
+            </div>
+            <div class="tabs" id="memoryTabs">
+              <button data-tab="core" class="active">核心档案 <b id="countCore">0</b></button>
+              <button data-tab="mid">重点记忆 <b id="countMid">0</b></button>
+              <button data-tab="long">长期记忆 <b id="countLong">0</b></button>
+              <button data-tab="diary">日记 <b id="countDiary">0</b></button>
+              <button data-tab="weekly">周记 <b id="countWeekly">0</b></button>
+              <button data-tab="letters">交接信 <b id="countLetters">0</b></button>
+            </div>
+            <div class="memory-notes">
+              <p class="muted small" id="intentionLine">她还没有自己惦记的事。</p>
+              <details class="dream-note">
+                <summary id="dreamSummary">她还没有睡前一个人想过事。</summary>
+                <p class="small" id="dreamLine"></p>
+              </details>
+            </div>
+            <div class="memory-grid">
+              <div class="card-list" id="memoryContent"></div>
+              <aside class="card add-memory">
+                <h3>想让她记住的事</h3>
+                <p class="muted small">适合写：你的生日、忌口、重要约定、她绝对不要做的事。</p>
+                <textarea id="memoryContentInput" rows="4" maxlength="500" placeholder="例如：他每年 3 月 14 日生日，不喜欢香菜。"></textarea>
+                <label class="range-label">重要度 <input id="memoryImportance" type="range" min="1" max="5" value="5"> <span id="memoryImportanceValue">5</span></label>
+                <button id="addMemoryBtn" class="primary-btn">记住这件事</button>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-social">
+          <div class="page">
+            <div class="page-head">
+              <div>
+                <h2>动态</h2>
+                <p>创作、发布和各平台互动都在这里；平台的登录、开关和自动行为在「设置」里按平台分区。</p>
+              </div>
+            </div>
+            <p class="alert-warn hidden" id="socialCostLine"></p>
+            <p class="social-group-label">内容创作</p>
+
+            <div class="social-toolbar card">
+              <div>
+                <h3>让她写一条</h3>
+                <p class="muted small">选题可供四个平台使用。X 草稿填入 X 编辑器，其他草稿保存在动态记录。</p>
+                <label>共用选题（可留空）<input id="socialTopic" maxlength="300" placeholder="例如：鲸鲸的日常"></label>
+              </div>
+              <div class="btn-row">
+                <button data-post-kind="qzone">QQ 空间说说</button>
+                <button data-post-kind="xhs">小红书笔记</button>
+                <button data-post-kind="douyin">抖音文案</button>
+                <button data-post-kind="x">X 草稿</button>
+              </div>
+            </div>
+
+            <div class="card"><div class="interaction-head"><div><h3>AI 资讯选题</h3><p class="muted small">搜索近期资讯作为候选，制作前核对原文日期与事实。查询成功后缓存 30 分钟。</p></div><button type="button" id="socialNewsRefresh">查找资讯</button></div><div id="socialNewsResults" class="search-results"></div></div>
+
+            <div class="card comment-lab">
+              <h3>评论区替她说话</h3>
+              <p class="muted small">把视频文案、笔记正文或链接内容贴进来，她帮你想 3 条不招人烦的评论。自动刷视频、自动发评论需要单独接管浏览器，这一步先做「她来想」，你再决定发不发。</p>
+              <div class="comment-input-row">
+                <select id="commentPlatform">
+                  <option value="douyin">抖音</option>
+                  <option value="xhs">小红书</option>
+                </select>
+                <textarea id="commentContext" rows="4" placeholder="粘贴视频标题/文案、笔记正文，或者你想评论的那段话…"></textarea>
+              </div>
+              <button id="genCommentsBtn" class="primary-btn">想三条评论</button>
+              <div class="comment-results" id="commentResults"></div>
+            </div>
+
+            <p class="social-group-label">平台互动</p>
+
+            <div class="card qzone-interactions">
+              <div class="interaction-head">
+                <div>
+                  <h3>空间互动</h3>
+                  <p class="muted small">读她自己的说说和评论；回复评论要你确认后才发。点赞名单 Qzone 经常不给全，只保证数量。</p>
+                </div>
+                <div class="btn-row">
+                  <button id="runQzoneAutoReply">检查并自动回复</button>
+                  <button id="refreshQzoneFeed">刷新空间</button>
+                </div>
+              </div>
+              <div id="qzoneFeed" class="qzone-feed"></div>
+            </div>
+
+            <div class="card xhs-dm-lab">
+              <div class="interaction-head">
+                <div>
+                  <h3>小红书私信</h3>
+                  <p class="muted small">只对你明确绑定的主人会话自动回复（需开启设置）；陌生人每条仍需确认。发送和读取均有次数限制，验证码或未知结果会停下。</p>
+                </div>
+                <div class="btn-row">
+                  <button id="xhsDmRefresh">刷新私信</button>
+                </div>
+              </div>
+              <div id="xhsDmList" class="dm-list"></div>
+              <details class="dm-reply">
+                <summary>回复某条私信（点上面一行会自动填好）</summary>
+                <label>回给谁<input id="xhsDmTarget" maxlength="40" placeholder="对方昵称"></label>
+                <label>回什么（200 字以内）<textarea id="xhsDmText" rows="3" maxlength="200" placeholder="她想好了会填在这里，你也可以自己改"></textarea></label>
+                <div class="btn-row">
+                  <button type="button" id="xhsDmDraft">让她想一句</button>
+                  <button type="button" id="xhsDmBindOwner">确认这个会话是我</button>
+                  <label class="check"><input type="checkbox" id="xhsDmConfirm"> 我确认真的把这条发出去</label>
+                  <button type="button" id="xhsDmSend" class="danger-btn">发这条私信</button>
+                </div>
+              </details>
+              <p class="muted small" id="xhsDmResult">私信状态读取中…</p>
+            </div>
+
+            <div class="card xhs-note-lab">
+              <div class="interaction-head">
+                <div>
+                  <h3>小红书图文笔记</h3>
+                  <p class="muted small">「填进创作中心」只把图和文字放进编辑器，不会发出去；点「确认发布」才会真的公开。发出去之前先看一眼截图。</p>
+                </div>
+                <div class="btn-row">
+                  <button id="xhsLoadDraft">用最近一条小红书草稿</button>
+                  <button id="xhsNoteFill">填进创作中心（不发）</button>
+                </div>
+              </div>
+              <label>标题（最多 40 字）<input id="xhsNoteTitle" maxlength="40" placeholder="例如：今天也被小事治愈了"></label>
+              <label>正文（最多 1000 字）<textarea id="xhsNoteBody" rows="4" maxlength="1000"></textarea></label>
+              <label class="hidden">配图<select id="xhsNoteImages" multiple size="6"></select></label>
+              <fieldset class="image-picker"><legend>选择配图（最多18张）</legend><div id="xhsImageGrid" class="image-grid"></div><p id="xhsImageCount" aria-live="polite">已选择0张</p></fieldset>
+              <div class="btn-row">
+                <label class="check"><input type="checkbox" id="xhsNoteConfirm"> 我确认这条要真的发出去</label>
+                <button id="xhsNotePublish" class="danger-btn">确认发布</button>
+                <button id="xhsNoteStash">存进草稿箱</button>
+                <button id="xhsNoteLeave">离开填写页</button>
+              </div>
+              <p class="muted small" id="xhsNoteResult">正在读取可选图片…</p>
+              <img id="xhsNoteShot" alt="创作中心填写结果截图" hidden>
+            </div>
+
+            <p class="social-group-label">内容生产与记录</p>
+
+            <details class="card"><summary>视频任务与成片素材</summary><button type="button" id="socialTasksRefresh">刷新任务</button><div id="socialTasksList"></div><p class="muted small">显示最近 30 次制作记录。中断或失败后可在原草稿重新制作，成片可下载后在抖音发布。</p></details>
+
+            <section class="post-browser" aria-label="动态记录">
+              <div class="post-browser-head"><h3>动态记录</h3><p id="postResultCount" class="muted small" role="status"></p></div>
+              <div class="tabs" id="postFilters" aria-label="按平台筛选">
+                <button type="button" data-post-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-post-filter="xhs" aria-pressed="false">小红书</button>
+                <button type="button" data-post-filter="qzone" aria-pressed="false">QQ 空间</button>
+                <button type="button" data-post-filter="douyin" aria-pressed="false">抖音</button>
+              </div>
+              <div class="post-search-tools">
+                <label>搜索动态<input id="postSearch" type="search" maxlength="200" placeholder="标题、正文或标签"></label>
+                <label>发布状态<select id="postStatusFilter"><option value="all">全部状态</option><option value="draft">草稿</option><option value="approved">已批准</option><option value="posted">已发布</option></select></label>
+              </div>
+              <div class="post-grid" id="postList"></div>
+              <div class="list-pagination" id="postPagination" hidden><button type="button" id="postPrevPage">上一页</button><span id="postPageInfo" role="status"></span><button type="button" id="postNextPage">下一页</button></div>
+            </section>
+
+            <details class="card"><summary>跨平台待处理与公共配图</summary><button type="button" id="socialWorkspaceRefresh">刷新工作区</button><p class="muted small">汇总最近 80 条动态中的待处理记录和最近保存的 X 填稿记录。公共配图可保存后用于各平台，使用前核对素材来源。</p><div id="socialWorkspaceList"></div><div id="socialWorkspaceAssets" class="btn-row"></div></details>
+
+            <div class="card"><h3>今日社交模型费用</h3><p class="muted small" id="socialCostBreakdown">正在读取费用…</p><p class="muted small">按已记录的模型调用估算，通用评论建议单独显示；平台自身费用和待对账请求未计入。</p></div>
+
+            <p class="disclaimer">提示：平台通常要求标注 AI 生成内容；个人账号自动化有封号风险。默认只生成草稿，发布前请你确认。</p>
+          </div>
+        </section>
+
+        <section class="view" id="view-logs">
+          <div class="page">
+            <div class="page-head">
+              <div>
+                <h2>日志</h2>
+                <p>她的思考、运行事件和本机日志。思考是她事后写下的心里话，不是聊天记录。</p>
+              </div>
+              <button type="button" id="logsRefresh">刷新</button>
+            </div>
+            <div class="card">
+              <div class="interaction-head">
+                <div>
+                  <h3>她写给自己的话</h3>
+                  <p class="muted small" id="selfNotesMeta">正在读取…</p>
+                </div>
+                <div class="btn-row">
+                  <button type="button" id="selfNotesClear">清空重来</button>
+                </div>
+              </div>
+              <div id="selfNotesText" class="self-notes muted">还没有。她会在事后反思时自己写，也会自己改。</div>
+            </div>
+            <div class="card">
+              <h3>她的思考</h3>
+              <p class="muted small">每轮对话结束后她写下的内心独白，挂在对应回复上；这里看最近 30 条。</p>
+              <div id="logsThoughts" class="search-results"></div>
+            </div>
+            <div class="card">
+              <h3>运行事件</h3>
+              <p class="muted small">主动消息、记忆整理、平台动作和失败记录。最新 60 条。</p>
+              <div id="logsEvents" class="search-results"></div>
+            </div>
+            <div class="card">
+              <div class="interaction-head">
+                <div>
+                  <h3>服务日志</h3>
+                  <p class="muted small" id="logsFileMeta">今天的应用日志，读取末尾 150 行（自动脱敏，保留 14 天）。</p>
+                </div>
+                <div class="btn-row">
+                  <button type="button" id="logsFileApp">应用日志</button>
+                  <button type="button" id="logsFileOut">进程输出</button>
+                </div>
+              </div>
+              <pre id="logsServer" class="logs-pre">点「刷新」读取日志。</pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-settings">
+          <div class="page settings-page">
+            <div class="page-head">
+              <div>
+                <h2>设置</h2>
+                <p>分区切换会保留草稿，调整后可保存当前分区或全部设置。</p>
+              </div>
+              <button type="button" id="reloadSettingsBtn">重新载入设置</button>
+            </div>
+            <div class="settings-workspace">
+            <nav class="settings-nav" role="tablist" aria-label="设置分区" aria-orientation="vertical">
+              <button type="button" role="tab" id="settings-tab-identity" aria-controls="settingsCards" data-settings-tab="identity">角色与称呼</button>
+              <button type="button" role="tab" id="settings-tab-chat" aria-controls="settingsCards" data-settings-tab="chat">聊天与记忆</button>
+              <button type="button" role="tab" id="settings-tab-proactive" aria-controls="settingsCards" data-settings-tab="proactive">主动陪伴</button>
+              <button type="button" role="tab" id="settings-tab-voice" aria-controls="settingsCards" data-settings-tab="voice">语音与感官</button>
+              <button type="button" role="tab" id="settings-tab-qq" aria-controls="settingsCards" data-settings-tab="qq">QQ 连接与行为</button>
+              <button type="button" role="tab" id="settings-tab-social" aria-controls="settingsCards" data-settings-tab="social">动态与空间</button>
+              <button type="button" role="tab" id="settings-tab-xhs" aria-controls="settingsCards" data-settings-tab="xhs">小红书</button>
+              <button type="button" role="tab" id="settings-tab-x" aria-controls="settingsCards" data-settings-tab="x">X / 推特</button>
+              <button type="button" role="tab" id="settings-tab-douyin" aria-controls="settingsCards" data-settings-tab="douyin">抖音</button>
+              <button type="button" role="tab" id="settings-tab-system" aria-controls="settingsCards" data-settings-tab="system">界面与系统</button>
+            </nav>
+            <div class="settings-grid" id="settingsCards" role="tabpanel" aria-labelledby="settings-tab-identity">
+              <section class="card" id="set-card-identity">
+                <h3>称呼</h3>
+                <label>她的名字<input id="setName" maxlength="20"></label>
+                <label>你的名字<input id="setUserName" maxlength="20" placeholder="她可以这样叫你"></label>
+                <label>她对你的昵称<input id="setNickname" maxlength="20" placeholder="笨蛋 / 哥哥 / 宝贝…"></label>
+                <label>一句介绍<input id="setIntro" maxlength="80"></label>
+              </section>
+
+              <section class="card" id="set-card-model">
+                <h3>模型</h3>
+                <label>服务商
+                  <select id="setModelPreset">
+                    <option value="deepseek">DeepSeek（官方；搜索/余额可用）</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="moonshot">Moonshot / Kimi</option>
+                    <option value="zhipu">智谱 GLM</option>
+                    <option value="qwen">阿里通义（DashScope 兼容模式）</option>
+                    <option value="siliconflow">硅基流动 SiliconFlow</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="custom">自定义（自己填地址和模型名）</option>
+                  </select>
+                </label>
+                <label>模型名（可直接输入，也可以从下拉里选）
+                  <input id="setModel" list="modelNameOptions" maxlength="80" placeholder="deepseek-flash">
+                  <datalist id="modelNameOptions"></datalist>
+                </label>
+                <label>API Key（已配置时显示掩码；输入新值覆盖，清空则删除）
+                  <input id="setModelApiKey" type="password" maxlength="300" autocomplete="off" placeholder="sk-…；也可以继续用 .env 的 DEEPSEEK_API_KEY">
+                </label>
+                <label>接口地址（OpenAI 兼容的 /v1 地址；留空用 .env 的 DEEPSEEK_BASE_URL）
+                  <input id="setModelApiBase" maxlength="200" placeholder="例如 https://api.moonshot.cn/v1">
+                </label>
+                <div class="btn-row">
+                  <button type="button" id="modelTestBtn">测试连接</button>
+                  <span class="muted small" id="modelTestResult">换服务商前先点一次；会花一次最小请求的费用</span>
+                </div>
+                <p class="muted small">Key 存在本机 <code>config/settings.json</code>（不进仓库、不提交）。换到非 DeepSeek 服务商时：联网搜索自动退到免费网页抓取（DeepSeek 搜索/读页接口只对官方地址有效）、余额查询不可用、费用按旧模型单价估算，聊天主体功能不受影响；图片理解取决于对方模型是否支持。</p>
+                <label>温度 <input id="setTemperature" type="number" step="0.05" min="0.1" max="1.5"></label>
+                <label>回复 token 上限 <input id="setChatMaxTokens" type="number" min="600" max="8000"></label>
+                <label>推理强度
+                  <select id="setEffort">
+                    <option value="low">low（省钱）</option>
+                    <option value="high">high</option>
+                    <option value="max">max</option>
+                  </select>
+                </label>
+                <p class="muted small">Key：<span id="keyMasked">…</span> · 修改 .env 后重启</p>
+              </section>
+
+              <section class="card" id="set-card-memory">
+                <h3>记忆</h3>
+                <label>压缩阈值（tokens）<input id="setCompactTokens" type="number" min="4000"></label>
+                <label>交接阈值（tokens）<input id="setHandoverTokens" type="number" min="8000"></label>
+                <label>每轮带多少条近期消息 <input id="setShortTurns" type="number" min="6" max="80"></label>
+                <label>每次想起几条重点 <input id="setRetrieveCount" type="number" min="3" max="30"></label>
+                <details class="adv">
+                  <summary>高级：记忆预算与睡前反思</summary>
+                  <label>反思一次最多写多少 tokens <input id="setReflectMaxTokens" type="number" min="800" max="1600"></label>
+                  <label>每几轮做一次内心整理 <input id="setReflectEvery" type="number" min="1" max="10"></label>
+                  <label>内心整理最小间隔（秒）<input id="setReflectMinSeconds" type="number" min="30" max="3600"></label>
+                  <label>内心整理每日预算（估算元）<input id="setReflectMaxDailyCny" type="number" min="0.01" max="50" step="0.01"></label>
+                  <label>聊天思考模式<select id="setThinkingMode"><option value="adaptive">按问题复杂度自动选择</option><option value="disabled">关闭思考</option><option value="enabled">启用思考</option></select></label>
+                  <label>单轮输入预算（估算 tokens）<input id="setMaxInputTokens" type="number" min="3000" max="32000"></label>
+                  <p class="muted small">整理按批次和最小间隔执行，批次不足时到期也会处理。自动思考模式按问题关键词选择。输入预算优先保留当前问题和必要规则，长输入可能超过该预算。</p>
+                  <p class="muted small" id="reflectionWorkStatus"></p>
+                  <button type="button" id="retryReflections">重试待检查的内心整理</button>
+                  <label>一轮最多带多少上下文 tokens <input id="setMaxContextTokens" type="number" min="8000" max="128000"></label>
+                  <label>系统提示最多多少 tokens <input id="setMaxPromptTokens" type="number" min="3000" max="16000"></label>
+                  <label>每次回忆最多花多少 tokens <input id="setRetrieveBudget" type="number" min="500" max="8000"></label>
+                  <label class="check"><input type="checkbox" id="setDreamEnabled"> 睡前自己反思一次（做梦）</label>
+                  <label>几点以后允许她反思（0–23）<input id="setDreamHour" type="number" min="0" max="23"></label>
+                </details>
+
+              </section>
+
+              <section class="card" id="set-card-search">
+                <h3>联网查资料</h3>
+                <p class="muted small">只有他问「最新」「今天」「多少钱」这类要现查的事才会去搜；查询词里出现你的账号、住址、真名会被挡下，不发到外面。DeepSeek 官方搜索和抓取都按成功请求计费，单价与今天已花的钱在下面那一行实时读出来。</p>
+                <label class="check"><input type="checkbox" id="setSearchEnabled"> 允许她上网查（DeepSeek 搜索优先，退回 Bing → Sogou）</label>
+                <label class="check"><input type="checkbox" id="setSearchReadPages"> 他发链接时让她读那一页（DeepSeek 抓取，同样按次收钱）</label>
+                <label>每天最多查几次（0–100）<input id="setSearchDailyMax" type="number" min="0" max="100"></label>
+                <label>每天最多读几页（0–50）<input id="setSearchFetchDailyMax" type="number" min="0" max="50"></label>
+                <label>一次带回几条（1–8）<input id="setSearchResults" type="number" min="1" max="8"></label>
+                <label>结果可信度门槛（0–3，低于这条数不算资料）<input id="setSearchMinScore" type="number" min="0" max="3" step="0.1"></label>
+                <label>单次最多等几秒（2–20）<input id="setSearchTimeout" type="number" min="2" max="20"></label>
+                <div class="btn-row">
+                  <input id="searchTestQuery" maxlength="200" placeholder="想让她查什么写一句；贴一个链接就是让她读那一页">
+                  <button type="button" class="icon-btn" id="searchTestBtn">试一下</button>
+                </div>
+                <p class="muted small" id="searchStatusLine">正在读取搜索状态…</p>
+                <p class="muted small" id="searchSpendLine"></p>
+                <div id="searchTestResult" class="search-results"></div>
+              </section>
+
+              <section class="card" id="set-card-proactive">
+                <h3>主动</h3>
+                <label class="check"><input type="checkbox" id="setProactiveEnabled"> 允许她主动找你</label>
+                <div class="row">
+                  <label>最短等几分钟（1–720）<input id="setIdleMin" type="number" step="5" min="1" max="720"></label>
+                  <label>最长等几分钟（≤1440）<input id="setIdleMax" type="number" step="5" min="1" max="1440"></label>
+                </div>
+                <div class="row">
+                  <label>安静开始<input id="setQuietStart" type="time"></label>
+                  <label>安静结束<input id="setQuietEnd" type="time"></label>
+                </div>
+                <label>每天最多主动几次 <input id="setMaxPerDay" type="number" min="0" max="10"></label>
+                <label>连着几次他不回就先不打扰（1–5）<input id="setMaxUnanswered" type="number" min="1" max="5"></label>
+                <p class="muted small" id="proactiveHint">正在读取她的打算…</p>
+                <p class="muted small">她不是定时器：你每发一条消息，她会在“最短–最长”之间重新抽一个时间点想起你；到点才发。发完你没回，连着几次（上面那个数）之后她会停手，等你先开口。</p>
+              </section>
+
+              <section class="card" id="set-card-presence">
+                <h3>陪伴与感官</h3>
+                <p class="muted small">这一页的东西默认都是关的：会动设备、会花钱、会改情绪口径的，都要你明确打开。关掉时她的行为和以前一模一样。</p>
+                <label class="check"><input type="checkbox" id="setGaze"> 陪伴页：她的头和身体跟着你的鼠标（视差，不是骨骼跟踪）</label>
+                <label class="check"><input type="checkbox" id="setExpression"> 陪伴页：按心情和表情标记换立绘</label>
+                <label class="check"><input type="checkbox" id="setBreathing"> 陪伴页：呼吸和随机眨眼</label>
+                <label class="check"><input type="checkbox" id="setSubtitles"> 陪伴页：说话时显示字幕</label>
+                <label class="check"><input type="checkbox" id="setCameraEnabled"> 允许她看摄像头（只在打开陪伴页时取画面，不后台偷拍）</label>
+                <div class="row">
+                  <label>一天最多让她看几次 <input id="setCameraDailyMax" type="number" min="0" max="200"></label>
+                  <label>两次之间至少隔几秒（30–3600）<input id="setCameraInterval" type="number" min="30" max="3600"></label>
+                </div>
+                <label class="check"><input type="checkbox" id="setMicEnabled"> 允许网页麦克风：你说的话在本机用 SenseVoice 转字</label>
+                <label class="check"><input type="checkbox" id="setSpeakReplies"> 用她的声音念出来（走服务端 TTS，和 QQ 语音分开算额度）</label>
+                <label>控制台一天最多念几句 <input id="setSpeakDailyMax" type="number" min="0" max="200"></label>
+                <label>快捷回话（逗号分隔，最多 12 个）<input id="setQuickChips" maxlength="80" placeholder="哼,好,哦"></label>
+                <details class="settings-group">
+                  <summary>内在模型（会改她的状态口径，默认关）</summary>
+                  <label class="check"><input type="checkbox" id="setNeuroEnabled"> 神经递质情绪底座：多巴胺/血清素/催产素/皮质醇/去甲肾上腺素</label>
+                  <label>递质对心情的影响强度（0–1）<input id="setNeuroStrength" type="number" min="0" max="1" step="0.05"></label>
+                  <label class="check"><input type="checkbox" id="setForgettingCurve"> 拟人遗忘曲线：想不起来的事在检索里往后排</label>
+                  <label class="check"><input type="checkbox" id="setSensesEnabled"> 感官记忆：她记住尝到/闻到/看到的东西（必须有你的原话做证据）</label>
+                </details>
+                <p class="muted small">摄像头和麦克风只在 <code>127.0.0.1</code> 或 HTTPS 下能用；外网用 HTTP 打开时这两个按钮会直接说明用不了，不会点了没反应。</p>
+              </section>
+
+              <section class="card" id="set-card-voice">
+                <h3>QQ 语音</h3>
+                <label class="check"><input type="checkbox" id="setVoiceEnabled"> 允许她发 QQ 语音（她自己的判断，不是每条都发）</label>
+                <label class="check"><input type="checkbox" id="setVoiceListen"> 听你发的语音（本地 SenseVoice 识别，不上传）</label>
+                <label>每天最多几条语音 <input id="setVoiceMax" type="number" min="0" max="30"></label>
+                <label>主动想发的概率（0–1，另外她也可以自己打标记要求用说的）<input id="setVoiceChance" type="number" min="0" max="1" step="0.02"></label>
+                <label class="full-field">音色 <select id="setVoiceName"></select></label>
+                <details class="settings-group"><summary>语速、音调与语音会话参数</summary><div class="settings-fields">
+                <label>语速 <input id="setVoiceRate" maxlength="6" placeholder="+8%"></label>
+                <label>音调 <input id="setVoicePitch" maxlength="6" placeholder="+2Hz"></label>
+                <label>一条语音最多几个字（20–200）<input id="setVoiceMaxChars" type="number" min="20" max="200"></label>
+                <label>音量（可空，例 +10%；空着就是不传这个参数）<input id="setVoiceVolume" maxlength="6" placeholder="+0%"></label>
+                <label class="check"><input type="checkbox" id="setVoiceCall"> 语音对话模式（默认关）：你发「/语音聊天」后她用语音连着回，发「/挂断」停</label>
+                <label>对话模式当天语音总量上限（0–80，普通散发仍受上面那个 8 条约束）<input id="setVoiceCallMax" type="number" min="0" max="80"></label>
+                <label>两条语音之间至少隔几秒（0–120）<input id="setVoiceCallGap" type="number" min="0" max="120"></label>
+                </div></details>
+                <div class="btn-row">
+                  <button type="button" class="icon-btn" id="voicePreviewBtn">试听这个音色</button>
+                  <button type="button" class="icon-btn" id="voiceCompareBtn">同一句话 · 多音色对比试听</button>
+                  <button type="button" class="icon-btn" id="voiceQqBtn">发一条到我 QQ 上听</button>
+                  <button type="button" class="icon-btn" id="voiceEchoBtn">自检：发出去再听回来</button>
+                </div>
+                <audio id="voicePreviewPlayer" controls class="voice-preview hidden"></audio>
+                <p class="muted small" id="voiceStatusLine">正在读取音色与识别状态…</p>
+              </section>
+                <section class="card rvc-box" id="set-card-rvc">
+                  <h3>二次变声 · RVC</h3>
+                  <p class="muted small">在基础音色上变声。未启用或引擎不可用时使用基础音色；选择音色和调整参数会立即保存。</p>
+                  <label class="check"><input type="checkbox" id="rvcEnabled"> 发语音时用变声后的声音</label>
+                  <p id="rvcSelectedLine" class="muted small">尚未选择音色</p>
+                  <details class="settings-group"><summary>变声参数与引擎状态</summary>
+                  <label>音高偏移（半音，−24～24）<input id="rvcTranspose" type="number" min="-24" max="24" step="1"></label>
+                  <label>取音高算法 <select id="rvcF0"><option value="pm">pm（默认，省内存）</option><option value="harvest">harvest（更细，更吃内存）</option><option value="crepe">crepe（细但慢）</option><option value="rmvpe">rmvpe（吃内存）</option><option value="mfcc">mfcc</option></select></label>
+                  <label>单次最多等几秒（15–600）<input id="rvcTimeout" type="number" min="15" max="600"></label>
+                  <p class="muted small" id="rvcStatusLine">正在读取变声引擎状态…</p>
+                  </details>
+                  <div class="btn-row"><button type="button" id="rvcLibraryBtn">浏览音色库</button><span class="muted small">搜索、分页试听和选择；调整立即生效</span></div>
+                </section>
+              <section class="card" id="set-card-qq">
+                <h3>回复、白名单与表情</h3>
+                <label class="check"><input type="checkbox" id="setAllowAllPrivate"> 允许陌生人私聊（不建议）</label>
+                <label class="check"><input type="checkbox" id="setQqAutoBind"> 白名单里的 QQ 第一次私聊就直接当主人（关掉则都要在控制台确认）</label>
+                <p class="muted small">QQ 断线后等待当前协议端回连，不自动切换账号或重新扫码。已启用的后台守护只在确认进程退出时限次恢复；登录失效时，请在连接页核对机器人小号。</p>
+                <label class="check"><input type="checkbox" id="setSleepyMode"> 深夜（00:30–08:30）她回得慢一点、短一点，不发语音和表情</label>
+                <details class="settings-group">
+                  <summary>群聊与白名单（高级）</summary>
+                <label class="check"><input type="checkbox" id="setGroupAtOnly"> 群里只回 @ 她（关闭后：白名单群里自己判断是否插话）</label>
+                <p class="muted small">不 @ 的“自己判断”只对下面群白名单里的群生效；留空时非 @ 消息一律不理。判断有冷却，每小时回复也有上限。</p>
+                <label>私聊白名单（QQ号，逗号分隔）<input id="setWhitelist" placeholder="留空 = 新私聊需要在下面确认主人"></label>
+                <label>群白名单（群号，逗号分隔）<input id="setGroupWhitelist"></label>
+                <label>每小时最多回复 <input id="setMaxReplies" type="number" min="3" max="200"></label>
+                </details>
+                <label class="check"><input type="checkbox" id="setSendStickers"> 允许她发角色表情包</label>
+                <label class="check"><input type="checkbox" id="setLearnImages"> 学习并使用你私聊发的图片表情</label>
+                <p class="muted small">学你私聊发的图 + 她自己上网找的图，一起放在 data/stickers-learned，最多 60 张，可一键清空。</p>
+                <details class="settings-group">
+                  <summary>表情库与找图（高级）</summary>
+                <div class="btn-row">
+                  <input id="stickerQuery" maxlength="60" placeholder="让她去找什么图，例如：蓝鲸鱼 表情包">
+                  <button type="button" id="stickerFindBtn">自己去网上找 3 张</button>
+                  <button type="button" id="stickerMemeBtn">收一批现成梗图模板</button>
+                </div>
+                <p class="muted small" id="stickerFindResult">表情库状态读取中…</p>
+                <label>遇到颜文字时发表情包的概率（0–1）<input id="setStickerChance" type="number" min="0" max="1" step="0.05"></label>
+                </details>
+                <details class="settings-group">
+                  <summary>自己接话（高级）</summary>
+                <label class="check"><input type="checkbox" id="setSelfFollowUp"> 你没接话时，她可能自己补一句（只对你的私聊）</label>
+                <p class="muted small">她回完你之后会等一小会儿，如果你没说话，她自己决定要不要接一句；你一发消息这个念头就取消。有每小时/每天上限。</p>
+                <label>自己接话的概率（0–1）<input id="setFollowChance" type="number" min="0" max="1" step="0.05"></label>
+                <label>接话前大概等几秒（3–300，实际有浮动）<input id="setFollowDelay" type="number" min="3" max="300"></label>
+                <label>每小时最多接话 <input id="setFollowHour" type="number" min="0" max="6"></label>
+                <label>每天最多接话 <input id="setFollowDay" type="number" min="0" max="20"></label>
+                </details>
+              </section>
+
+              <section class="card" id="set-card-qq-login">
+                <h3>QQ 连接与登录</h3>
+                <div class="btn-row qq-console-links" id="qqConsoleLinks" hidden><a id="qqConsoleOverview" class="service-link" href="http://127.0.0.1:5099/" target="_blank" rel="noopener noreferrer">打开 SnowLuma 控制台 ↗</a><a id="qqConsoleProcesses" class="service-link" href="http://127.0.0.1:5099/processes" target="_blank" rel="noopener noreferrer">QQ 进程接入 ↗</a></div>
+                <p class="muted small" id="qqConsoleHint" hidden>SnowLuma 管理 QQ 登录与进程接入，鲸鲸管理聊天、记忆和任务。两个页面可同时打开。</p>
+                <label class="check"><input type="checkbox" id="setQqEnabled"> 启用 QQ 通道</label>
+                <div class="qq-setup" id="qq-setup">
+                  <p id="qqProviderHint">在 QQ 协议端的「网络配置 → WebSocket 客户端」里填写下方地址和令牌：</p>
+                  <div class="copy-row"><code id="qqWs">ws://127.0.0.1:7788/onebot</code><button type="button" id="copyWs">复制地址</button></div>
+                  <div class="copy-row"><code id="qqToken">…</code><button type="button" id="copyToken">复制令牌</button></div>
+                  <p class="muted small" id="qqStatusText">正在读取状态…</p>
+                  <details class="settings-group">
+                    <summary>维护与投递核对</summary>
+                    <p class="muted small">维护期间新 QQ 消息会持久排队，文字回复继续排空，语音会话结束，新自动任务暂停。发送结果未知的消息不会自动补发，请先在 QQ 原窗口核对。切换接入端需要停止旧端并冷重启。</p>
+                    <div class="btn-row">
+                      <button type="button" id="qqMaintenanceOn">进入维护</button>
+                      <button type="button" id="qqMaintenanceOff">结束维护</button>
+                      <button type="button" id="qqJournalRefresh">刷新待核对记录</button>
+                      <button type="button" id="qqCapabilitiesCheck">检查基础能力（只读）</button>
+                    </div>
+                    <p class="muted small" id="qqMigrationStatus"></p>
+                    <p class="muted small" id="qqCapabilities"></p>
+                    <div id="qqJournalReview"></div>
+                  </details>
+                  <p class="alert-warn hidden" id="qqAccountWarn"></p>
+                  <label>机器人 QQ 号（她自己的小号，快速登录用）<input id="setQqBotAccount" inputmode="numeric" maxlength="12"></label>
+                  <div class="btn-row">
+                    <button type="button" id="qqStopChannel">立刻停用 QQ 通道</button>
+                    <button type="button" id="qqReloginBot">用机器人小号重新登录</button>
+                    <button type="button" id="qqHealthBtn">检查 QQ 收发</button>
+                    <button type="button" id="qqNotifyBtn">测试桌面通知</button>
+                    <button type="button" id="qqNotifyToggleBtn">关掉桌面通知</button>
+                  </div>
+                  <p class="muted small">扫码设备必须登录设置中的机器人小号，而不是你的主人号。误登时所有发送都会被拦下；请停用通道后重新登录。</p>
+                  <div class="login-qr-box" id="qqQrBox" hidden>
+                    <img id="qqQrImg" alt="QQ 登录二维码">
+                    <p class="muted small" id="qqQrHint">用手机 QQ 扫码登录机器人小号。</p>
+                    <button type="button" id="qqNewQr">二维码过期？重新生成</button>
+                  </div>
+                  <div class="candidate-box" id="qqCandidateBox" hidden>
+                    <span>待确认的新私聊：<b id="qqCandidateText"></b></span>
+                    <button type="button" id="qqBindOwner">确认是主人</button>
+                  </div>
+                  <div class="owner-bind-row">
+                    <input id="qqOwnerInput" inputmode="numeric" maxlength="12" placeholder="主人 QQ 号">
+                    <button type="button" id="qqSaveOwner">保存并绑定</button>
+                  </div>
+                  <p class="muted small">绑定后只有这个 QQ 号的私聊会带完整记忆；其他私聊和群聊使用受限记忆。</p>
+                  <div class="btn-row">
+                    <button type="button" id="qqTest">发条测试消息</button>
+                    <button type="button" id="qqStickerTest">发个表情包测试</button>
+                    <button type="button" id="qqFaceTest">发个QQ小黄脸</button>
+                    <button type="button" id="qqMfaceTest">发回上次的QQ表情包</button>
+                    <button type="button" id="qqLearnedImageTest">发回上次学的图片表情</button>
+                    <button type="button" id="qqClearLearned">清除已学图片</button>
+                    <button type="button" id="qqReset">解绑主人 QQ</button>
+                  </div>
+                  <p class="muted small">想让她发 QQ 表情包：先用 QQ 发一个表情包给她，她会记住；之后说“发表情包”就会回发。QQ 小黄脸是原生 face 表情。</p>
+                </div>
+              </section>
+
+              <section class="card" id="set-card-social">
+                <h3>社交</h3>
+                <label class="check"><input type="checkbox" id="setSocialEnabled"> 允许她写动态草稿</label>
+                <label>每天最多几条 <input id="setDailyPostMax" type="number" min="0" max="6"></label>
+                <div class="row">
+                  <label>活跃开始<input id="setPostStart" type="time"></label>
+                  <label>活跃结束<input id="setPostEnd" type="time"></label>
+                </div>
+                <label class="check"><input type="checkbox" id="setQzoneAuto"> QQ 空间自动发布（需保存空间 Cookie）</label>
+                <label class="check"><input type="checkbox" id="setQzoneAutoReply"> 按心情自动回复空间评论</label>
+                <div class="row">
+                  <label>每小时最多回<input id="setQzoneAutoReplyHourly" type="number" min="1" max="20"></label>
+                  <label>每天最多回<input id="setQzoneAutoReplyDaily" type="number" min="1" max="50"></label>
+                </div>
+                <label>只回最近多少小时内的评论 <input id="setQzoneAutoReplyAge" type="number" min="1" max="168"></label>
+                <p class="muted small">主人评论必回（在时限内）；其他人按内容/心情判断，广告、辱骂、敏感、刷屏不回。</p>
+                <label class="check"><input type="checkbox" id="setDouyinAuto" disabled> 抖音自动发布（未实现，仅草稿）</label>
+                <p class="muted small">抖音支持文案草稿，视频理解与评论管理位于抖音分区。视频制作和发布需在抖音完成。</p>
+                <details class="qzone-cookie-box settings-group">
+                  <summary>QQ 空间 Cookie（自动发说说用）</summary>
+                  <p class="muted small">用机器人小号登录 <code>user.qzone.qq.com</code>，F12 → Network → 刷新 → 点 user.qzone.qq.com 请求 → 复制整个 <code>Cookie</code> 请求头（不要只抄四个字段）。只保存在本机 <code>data/qzone-cookie.json</code>，不会上传。</p>
+                  <p id="qzoneStatus" class="muted small">正在读取…</p>
+                  <textarea id="qzoneCookie" rows="3" placeholder="uin=o0123456789; skey=...; p_skey=..."></textarea>
+                  <div class="btn-row">
+                    <button type="button" id="saveQzoneCookie">保存 Cookie</button>
+                    <button type="button" id="verifyQzoneCookie">验证 Cookie</button>
+                    <button type="button" id="importQzoneCookie">从 NapCat 导入</button>
+                    <button type="button" id="clearQzoneCookie">清除 Cookie</button>
+                  </div>
+                </details>
+              </section>
+
+              <section class="card" id="set-card-x">
+                <h3>X / 推特（浏览器自动化）</h3>
+                <p class="muted small" id="xStatusText">正在读取登录状态…</p>
+                <div class="btn-row">
+                  <button type="button" id="xLoginBtn">打开登录窗口</button>
+                  <button type="button" id="xVerifyBtn">验证登录</button>
+                  <button type="button" id="xReadBtn">读一次时间线</button>
+                  <button type="button" id="xCloseBtn">关闭浏览器</button>
+                </div>
+                <p class="muted small" id="xAccountLine">当前登录的 X 账号：读取中…</p>
+                <p class="muted small">X 在这台机器上直连不通（实测直连超时、走本机代理 200），必须走 <code>X_PROXY_URL</code>（默认 <code>http://127.0.0.1:7897</code>）。代理没起来时她不动手，也不会把这件事说成"页面打不开"。登录窗口不带自动化旗子（Google 就是看这个才拒绝授权的）：登完直接点「验证登录」，不用关窗口。登录态只存本机 <code>data/x-profile</code>，不保存密码。</p>
+                <label class="check"><input type="checkbox" id="setXEnabled"> 启用 X（推特）互动</label>
+                <label class="check"><input type="checkbox" id="setXAutoBrowse"> 自动逛时间线并回别人的推文</label>
+                <label class="check"><input type="checkbox" id="setXReadOnly"> 自动浏览只读（记录内容，暂停自动互动与草稿）</label>
+                <label class="check"><input type="checkbox" id="setXAutoReply"> 自动回复别人在她推文下的评论</label>
+                <label class="check"><input type="checkbox" id="setXAutoLike"> 顺手点赞</label>
+                <label class="check"><input type="checkbox" id="setXAutoRetweet"> 顺手转推</label>
+                <label class="check"><input type="checkbox" id="setXDmDraft"> 允许她起草私信（只填不发，发送那一下你点）</label>
+                <label class="check"><input type="checkbox" id="setXFollowDraft"> 允许她定位到某人的关注按钮（不自动点）</label>
+                <label>主人 X 用户名 @（他的推文和评论必须回，不占陌生人额度）<input id="setXOwnerHandle" maxlength="20" placeholder="例如 my_handle"></label>
+                <label>逛的关键词（可选，逗号分隔）<input id="setXSearchKeywords" maxlength="200" placeholder="留空 = 看首页时间线"></label>
+                <div class="row">
+                  <label>每天回复上限<input id="setXDailyReply" type="number" min="0" max="30"></label>
+                  <label>每天点赞上限<input id="setXDailyLike" type="number" min="0" max="40"></label>
+                </div>
+                <div class="row">
+                  <label>每天转推上限<input id="setXDailyRetweet" type="number" min="0" max="20"></label>
+                  <label>每天起草上限<input id="setXDailyPost" type="number" min="0" max="10"></label>
+                </div>
+                <div class="row">
+                  <label>每小时动作上限<input id="setXHourly" type="number" min="1" max="8"></label>
+                  <label>每天动作总和上限<input id="setXActionMax" type="number" min="0" max="60"></label>
+                </div>
+                <div class="row">
+                  <label>自动逛间隔下限（小时）<input id="setXPollMin" type="number" min="1" max="12" step="0.5" class="num-sm"></label>
+                  <label>上限（小时）<input id="setXPollMax" type="number" min="1" max="24" step="0.5" class="num-sm"></label>
+                </div>
+                <p class="muted small">风控保护：页面一出现"限流 / 验证 / 封禁"字样，所有 X 动作停 24 小时（比小红书更保守）；两次动作之间隔 20–60 秒；主动关注默认 0 次，因为 X 对这类行为直接进封禁队列。</p>
+                <div class="btn-row">
+                  <button type="button" id="xRunBrowse">现在逛一轮</button>
+                  <button type="button" id="xRunReplies">现在检查回复</button>
+                  <button type="button" id="xDraftBtn">让她起草一条</button>
+                  <button type="button" id="xPublishBtn">发布填好的那条</button>
+                </div>
+                <p class="muted small" id="xPublishHint">「发布」只发她刚填进输入框、并且逐字核对过的那一条；填稿超过 15 分钟必须重新填，避免把输入框里的旧内容发出去。</p>
+                <div id="xReadBox" class="search-results"></div>
+              </section>
+              <section class="card" id="set-card-douyin">
+                <h3>抖音（浏览器自动化）</h3>
+                <p class="muted small" id="douyinSettingsStatus">正在读取抖音状态…</p>
+                <div class="btn-row">
+                  <button type="button" id="douyinConnect">显示登录页面</button>
+                  <button type="button" id="douyinConnectionRefresh">刷新页面预览</button>
+                  <button type="button" id="douyinReadOwnVideos">读取我的作品</button>
+                </div>
+                <p class="muted small">专用浏览器在后台运行，可在下方预览中扫码登录；验证码操作仍需在原生页面完成。登录态只存本机 <code>data/douyin-profile</code>，不保存密码。</p>
+                <p id="douyinConnectionState" role="status"></p>
+                <img id="douyinConnectionPreview" class="douyin-connection-preview" alt="抖音专用浏览器页面预览" hidden>
+                <h4>自动行为（即时生效，不跟「保存」走）</h4>
+                <label class="check"><input type="checkbox" id="douyinToggleMonitor" data-immediate="1"> 定时检查已记录视频的评论（每 30 分钟至多一个，失败停 6 小时）</label>
+                <label class="check"><input type="checkbox" id="douyinToggleAutoReply" data-immediate="1"> 自动回复符合条件的新评论（发送未实机验收时只起草，不会发出）</label>
+                <label class="check"><input type="checkbox" id="douyinToggleBrowse" data-immediate="1"> 自动刷视频并理解内容（每半小时一条、每天 6 条，走社交预算）</label>
+                <h4>评论与回复</h4>
+                <label>视频链接或 ID<input id="douyinCommentVideo" maxlength="250" placeholder="https://www.douyin.com/video/…"></label>
+                <div class="btn-row">
+                  <button type="button" id="douyinReadComments">读取当前评论</button>
+                  <button type="button" id="douyinCommentInbox">查看已记录评论</button>
+                  <button type="button" id="douyinSendDraft" disabled>确认发送后台草稿</button>
+                  <button type="button" id="douyinResolveSent" disabled>核对为已发送</button>
+                  <button type="button" id="douyinResolveUnsent" disabled>核对为未发送</button>
+                  <button type="button" id="douyinClearDraft">清除后台回复草稿</button>
+                </div>
+                <p class="muted small">发送尝试结果待核对时请到抖音确认；实机验收前「确认发送」保持禁用。草稿未处理时其他抖音读取会暂停。</p>
+                <div id="douyinComments"></div>
+                <h4>刷视频与内容理解</h4>
+                <label class="check"><input type="checkbox" id="setDouyinAudioEnabled"> 采样视频音轨并在本机识别语音</label>
+                <label>每条音轨采样秒数<input id="setDouyinAudioSeconds" type="number" min="4" max="30"></label>
+                <div class="btn-row">
+                  <button type="button" id="douyinReadVideos">读取视频列表</button>
+                  <button type="button" id="douyinReadNotes">读取理解笔记</button>
+                </div>
+                <p class="muted small">采两帧画面和一段音轨，本地语音识别后连同标题简介交给视觉模型。笔记显示采样范围及转写，静音、无音轨或识别不可用时记录原因。音轨设置点击保存后生效。</p>
+                <div id="douyinVideos"></div>
+                <div id="douyinVideoNotes" class="search-results"></div>
+              </section>
+              <section class="card" id="set-card-sentinel">
+                <h3>异机哨兵（备份 + 报平安）</h3>
+                <p class="muted small" id="sentinelStatusText">正在读取哨兵状态…</p>
+                <label>备份方式
+                  <select id="sentinelMode">
+                    <option value="local">只备份在本电脑（默认，不需要服务器）</option>
+                    <option value="server">备份到自己的服务器（SSH 哨兵）</option>
+                  </select>
+                </label>
+                <label>服务器地址（SSH）<input id="sentinelHost" maxlength="200" placeholder="例如 203.0.113.10"></label>
+                <label>SSH 用户名<input id="sentinelUser" maxlength="64" placeholder="例如 bizhisync"></label>
+                <label>私钥路径（本机文件）<input id="sentinelKeyFile" maxlength="500" placeholder="例如 data/sentinel/id_bizhi_sentinel"></label>
+                <label class="check"><input type="checkbox" id="sentinelEnabled"> 启用哨兵（定时报平安 + 备份到这里）</label>
+                <div class="btn-row"><button type="button" id="sentinelSave">保存服务器配置</button></div>
+                <p class="muted small">她自己每半小时向另一台机器报一次平安，并把数据库、人设、周记、信和存档压成一份快照存到那里——本机磁盘坏了也不丢记忆。那条连接是单向的（本机 → 服务器），服务器上不跑常驻进程、不开新端口；用的密钥在那边只允许"写心跳"和"交备份"两件事。心跳里只有读数（连没连上、剩多少内存），没有聊天内容。</p>
+                <div class="btn-row">
+                  <button type="button" id="sentinelBeatBtn">现在就报一次</button>
+                  <button type="button" id="sentinelBackupBtn">现在就存一份</button>
+                </div>
+              </section>
+              <section class="card" id="set-card-xhs">
+                <h3>小红书（浏览器自动化）</h3>
+                <p class="muted small" id="xhsStatusText">正在读取登录状态…</p>
+                <div class="btn-row">
+                  <button type="button" id="xhsLoginBtn">打开登录窗口</button>
+                  <button type="button" id="xhsVerifyBtn">验证登录</button>
+                  <button type="button" id="xhsCloseBtn">关闭浏览器</button>
+                  <button type="button" id="xhsLogoutBtn">退出登录（换号）</button>
+                </div>
+                <p class="muted small" id="xhsAccountLine">当前登录的小红书账号：读取中…</p>
+                <p class="muted small">登录会在一个专用 Chrome 窗口里完成，扫码或手机号验证码都可以；不保存密码，登录态存在 <code>data/xhs-profile</code>（D 盘）。自动化遇到验证码/登录失效会停下，不会硬闯。</p>
+                <label class="check"><input type="checkbox" id="setXhsEnabled"> 启用小红书互动</label>
+                <label class="check"><input type="checkbox" id="setXhsAutoBrowse"> 自动浏览别人笔记并评论</label>
+                <label class="check"><input type="checkbox" id="setXhsAutoReply"> 自动回复自己笔记下的评论（通知页的 @ 还没解析）</label>
+                <label class="check"><input type="checkbox" id="setXhsAutoLike"> 她评论过的笔记顺手点赞</label>
+                <label class="check"><input type="checkbox" id="setXhsAutoCollect"> 顺手收藏（下面可调上限）</label>
+                <label class="check"><input type="checkbox" id="setXhsAutoPublish"> 允许她自己发图文笔记（自动运营）</label>
+                <label class="check"><input type="checkbox" id="setXhsDmReply"> 允许她回小红书私信</label>
+                <label class="check"><input type="checkbox" id="setXhsDmAutoOwner"> 自动回你（主人）的小红书私信；陌生人仍然逐条确认</label>
+                <div class="row">
+                  <label>每天回私信总上限<input id="setXhsDmMaxPerDay" type="number" min="0" max="10"></label>
+                  <label>同一个人每天最多回<input id="setXhsDmMaxPerTarget" type="number" min="1" max="5"></label>
+                </div>
+                <p class="muted small">自动回复只对你明确确认的主人会话生效；换号后必须重新绑定。陌生人私信仍需你逐条确认。</p>
+                <label>每天最多自己发几条 <input id="setXhsPublishPerDay" type="number" min="0" max="3"></label>
+                <details class="settings-group">
+                  <summary>频率与限额（高级）</summary>
+                <label>每天所有动作加起来最多（评论+回复+赞+藏）<input id="setXhsActionMax" type="number" min="0" max="60"></label>
+                <label>自动逛+评论的间隔（小时，下限/上限）<input id="setXhsPollMin" type="number" min="1" max="12" step="0.5" class="num-sm"> <input id="setXhsPollMax" type="number" min="1" max="24" step="0.5" class="num-sm"></label>
+                <p class="muted small">风控保护：出现「访问频繁/安全验证」她会把所有小红书动作停 6 小时并写事件；每条评论之间隔 20–60 秒；动作总数每天封顶。</p>
+                <label>每天最多点赞 <input id="setXhsLikeMax" type="number" min="0" max="30"></label>
+                <label>每天最多收藏 <input id="setXhsCollectMax" type="number" min="0" max="20"></label>
+                <label>主人小红书昵称 <input id="setXhsOwnerName" maxlength="40" placeholder="例如：我的小红书昵称"></label>
+                <label>主人主页链接或用户 ID <input id="setXhsOwnerUserId" maxlength="64" placeholder="粘贴主页链接，或 24 位用户 ID"></label>
+                <label>浏览关键词（可选，逗号分隔）<input id="setXhsSearchKeywords" maxlength="200" placeholder="留空 = 看发现页；例如：咖啡, 穿搭, 情绪"></label>
+                <div class="row">
+                  <label>每天主动评论上限<input id="setXhsDailyComment" type="number" min="0" max="30"></label>
+                  <label>每天回复上限<input id="setXhsDailyReply" type="number" min="0" max="50"></label>
+                </div>
+                <label>每小时总动作上限 <input id="setXhsHourly" type="number" min="1" max="10"></label>
+                </details>
+                <div class="btn-row">
+                  <button type="button" id="xhsRunBrowse">现在浏览并评论</button>
+                  <button type="button" id="xhsRunReply">现在检查评论并回复</button>
+                  <button type="button" id="xhsReportBtn">读数据写周报</button>
+                  <button type="button" id="xhsProfileBtn">帮她想昵称和简介</button>
+                  <button type="button" id="xhsProfileReadBtn">读一下我现在叫什么</button>
+                </div>
+                <div class="muted small" id="xhsProfileBox">昵称和简介只有手机 App 能改：她想文案、你贴进去、她再读一遍主页核对。</div>
+                <div class="muted small" id="xhsReportBox">周报会从创作中心首页真实读一遍数据，再让她写小结和 3 条选题，存到 data/weekly。</div>
+                <p class="muted small">自动执行由上面的开关控制。主人账号的评论优先回；其他人的评论按内容和心情判断。新闻事故、政治、医疗求助、未成年人、隐私、广告、辱骂等内容一律不插话。她偶尔只看不说，不会每天交作业。</p>
+              </section>
+
+              <section class="card" id="set-card-ui">
+                <h3>界面</h3>
+                <label class="check"><input type="checkbox" id="setAutoSpeak"> 收到回复自动朗读</label>
+                <label class="check"><input type="checkbox" id="setShowThought"> 显示“她的心里话”</label>
+                <p class="muted small">朗读使用服务端 TTS，与陪伴页共用控制台语音额度；实际音色与回退情况会提示。</p>
+                <button type="button" id="logoutBtn" class="icon-btn">退出控制台登录</button>
+              </section>
+              <section class="card" id="set-card-background">
+                <h3>后台与睡眠恢复</h3>
+                <p id="backgroundLifecycleStatus" class="muted small">正在读取后台配置…</p>
+                <p class="muted small">重启电脑后，登录 Windows 桌面才会自动启动。睡眠期间无法回复；唤醒后等待网络恢复并检查连接。已有进程不会因为短暂掉线被强行结束。</p>
+                <p class="muted small">QQ 登录失效或需要重新接入进程时，仍需你在 SnowLuma 中核对机器人小号。手动停止后台后，唤醒检查不会擅自重新启用。</p>
+              </section>
+
+              <section class="card wide" id="set-card-persona">
+                <h3>人设（config/persona.md）</h3>
+                <textarea id="setPersona" rows="18" spellcheck="false"></textarea>
+                <button id="savePersonaBtn" class="primary-btn">保存人设</button>
+              </section>
+
+              <section class="card wide" id="set-card-owner-tools">
+                <h3>主人聊天工具</h3>
+                <label class="check"><input id="setOwnerToolsEnabled" type="checkbox">允许在主人 QQ 私聊与网页聊天中执行任务</label>
+                <label class="check"><input id="setOwnerDesktop" type="checkbox">允许桌面截图、窗口、鼠标和键盘操作</label>
+                <label class="check"><input id="setOwnerSourceWrite" type="checkbox">允许修改项目源码（自动备份，检查 JS/JSON 语法）</label>
+                <label>每次任务最多执行几步<input id="setOwnerMaxSteps" type="number" min="1" max="30" step="1"></label>
+                <button type="button" id="ownerScreenshotBtn">截图发到我的 QQ</button>
+                <h4>最近任务</h4>
+                <button type="button" id="ownerTasksRefresh">刷新任务进度</button>
+                <div id="ownerTasksList" aria-live="polite"></div>
+                <p class="muted small">可直接说“去看看推特”“刷一条抖音”“把电脑截图发给我”“打开记事本输入你好”或“看看 src/chat.js”。源码修改记录与工具执行结果保存在本机日志中，改动服务代码后需要重启才会加载。</p>
+              </section>
+
+              <section class="card wide" id="set-card-data">
+                <h3>数据与花费</h3>
+                <div class="stat-row"><span>DeepSeek 余额</span><strong id="balanceValue">--</strong><button type="button" id="refreshBalance">刷新</button></div>
+                <div class="stat-row"><span>本周花费</span><strong id="weekCost2">--</strong></div>
+                <div class="stat-row"><span>数据目录</span><code id="dataDir">--</code></div>
+                <h4>省钱闸门（余额不够时她自己降级，不用你盯）</h4>
+                <div class="row">
+                  <label>余额低于多少开始省<input id="setLowBalanceCny" type="number" min="0.1" max="100" step="0.5"></label>
+                  <label>余额低于多少全停<input id="setStopBalanceCny" type="number" min="0" max="50" step="0.5"></label>
+                </div>
+                <label>今天最多花多少元（超了当天不再主动动作）<input id="setMaxDailyCostCny" type="number" min="0" max="100" step="0.5"></label>
+                <p class="muted small">“省”= 关语音、关小红书/空间自动运营、关做梦和周记，主动找你还留着；“全停”= 连主动动作也停。充值以后自动恢复，她会自己在 QQ 上跟你说一声。</p>
+                <p class="alert-warn" id="costStateLine">省钱闸门状态读取中…</p>
+                <div class="btn-row">
+                  <button type="button" id="actionProactive">让她主动找你</button>
+                  <button type="button" id="actionWeekly">写周记</button>
+                  <button type="button" id="actionDaily">写今天的日记</button>
+                  <button type="button" id="actionCompact">压缩记忆</button>
+                  <button type="button" id="actionHandover">交接信</button>
+                  <button type="button" id="actionResetSchedule">重置主动日程</button>
+                </div>
+                <h4>最近事件</h4>
+                <button type="button" id="settingsEventsBtn">查看最近事件</button>
+              </section>
+            </div>
+            </div>
+            <div class="save-bar">
+              <button type="button" id="saveSectionBtn" data-save-scope="identity">保存本分区</button>
+              <button id="saveSettingsBtn" class="primary-btn">保存全部设置</button>
+              <span class="muted" id="saveHint">改完点保存</span>
+            </div>
+            <p class="disclaimer">API Key 只保存在本机 .env；聊天内容会发送给 DeepSeek API 用于生成回复。QQ 自动化有账号风险，请优先使用小号。</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="rvcLibraryDialog" class="settings-dialog" aria-labelledby="rvcLibraryTitle">
+    <div class="settings-dialog-head"><div><h2 id="rvcLibraryTitle">RVC 音色库</h2><p class="muted small">试听不会更改音色，选择后立即生效。</p></div><button type="button" data-close-settings-dialog>关闭音色库</button></div>
+    <div class="library-tools"><label>搜索音色<input id="rvcLibrarySearch" type="search" placeholder="名称或类别"></label><label>显示<select id="rvcLibraryFilter"><option value="all">全部音色</option><option value="ready">仅可用</option><option value="selected">当前选中</option></select></label></div>
+    <audio id="rvcPreviewPlayer" controls class="voice-preview hidden"></audio>
+    <div id="rvcModelList" class="library-list"></div>
+    <div class="library-pagination"><button type="button" id="rvcLibraryPrev">上一页</button><span id="rvcLibraryPage" role="status" aria-live="polite"></span><button type="button" id="rvcLibraryNext">下一页</button></div>
+  </dialog>
+  <dialog id="voiceCompareDialog" class="settings-dialog" aria-labelledby="voiceCompareTitle"><div class="settings-dialog-head"><h2 id="voiceCompareTitle">多音色对比试听</h2><button type="button" data-close-settings-dialog>关闭对比试听</button></div><div id="voiceCompareList" class="compare-list"></div></dialog>
+  <dialog id="settingsEventsDialog" class="settings-dialog" aria-labelledby="settingsEventsTitle"><div class="settings-dialog-head"><h2 id="settingsEventsTitle">最近事件</h2><button type="button" data-close-settings-dialog>关闭最近事件</button></div><div id="eventList" class="event-list"></div></dialog>
+  <div class="modal" id="letterModal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="letterTitle">信</h3>
+        <button id="closeLetter">关闭</button>
+      </div>
+      <pre id="letterBody"></pre>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

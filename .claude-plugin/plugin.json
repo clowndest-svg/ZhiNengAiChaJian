@@ -1,0 +1,17 @@
+{
+  "name": "bizhi-companion",
+  "version": "1.0.0",
+  "description": "小知（BiZhi）全功能 AI 伴侣与多平台账号控制台插件：免 API Key 复用 Agent 模型，支持全功能 Agent 内设置、QQ 远程控 Agent、记忆系统、语音 RVC 与社交运营。",
+  "author": {
+    "name": "clowndest-svg",
+    "url": "https://github.com/clowndest-svg/ZhiNengAiChaJian"
+  },
+  "repository": "https://github.com/clowndest-svg/ZhiNengAiChaJian",
+  "license": "MIT",
+  "mcpServers": {
+    "bizhi-companion": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/src/mcp-server.js"]
+    }
+  }
+}

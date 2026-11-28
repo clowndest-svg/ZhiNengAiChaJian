@@ -1,0 +1,46 @@
+# Local credentials and runtime configuration
+.env
+.env.*
+!.env.example
+config/settings.json
+config/persona.local.md
+config/mom-letter.local.md
+
+# Private history, accounts, databases, screenshots and logs
+data/
+audit/
+napcat/
+snowluma/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.out
+
+# Downloaded runtimes, models and dependencies
+node_modules/
+asr/
+voice/
+dl/
+.local/
+*.zip
+*.7z
+*.onnx
+*.exe
+*.dll
+__pycache__/
+*.pyc
+
+# Local editor / Claude state
+.claude/*
+!.claude/launch.json
+# WorkBuddy 项目数据与工作区记忆（不是临时缓存，绝不进公开仓库）
+.workbuddy-ai/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Test reports and build artifacts
+playwright-report/
+test-results/
+coverage/

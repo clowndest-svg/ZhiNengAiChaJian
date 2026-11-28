@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "bizhi-companion": {
+      "command": "node",
+      "args": ["../../src/mcp-server.js"],
+      "env": {
+        "BIZHI_AGENT_CLI": "dsh"
+      }
+    }
+  }
+}

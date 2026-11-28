@@ -1,0 +1,11 @@
+{
+  "name": "@bizhi/dsh-plugin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness (dsh) adapter for BiZhi Companion MCP plugin",
+  "main": "./index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  }
+}
