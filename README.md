@@ -1,0 +1,2 @@
+# ZhiNengAiChaJian
+智能化ai插件，能接入qq，自动化运营抖音小红书等等，分层潮汐记忆让ai记住聊天内容减少token消耗
