@@ -90,6 +90,10 @@ test('DSH 插件包图标小于 256KiB、导出合法并通过真实 webServer.r
   const parsed = JSON.parse(String(validBootstrapRes.body || ''));
   assert.equal(parsed.ok, true);
   assert.ok(parsed.settings?.companion);
+  assert.equal(parsed.provider?.id, 'snowluma');
+  assert.equal(parsed.provider?.name, 'SnowLuma');
+  assert.match(String(parsed.provider?.webUiUrl || ''), /^http:\/\/127\.0\.0\.1:\d+\/$/);
+  assert.match(String(parsed.provider?.processesUrl || ''), /\/processes$/);
 
   for (const d of disposers) d();
   assert.equal(routes.size, 0);
@@ -161,6 +165,8 @@ test('DSH 客户端模块正确注册 sidebarRightTabs、settings.section 并完
   assert.ok(registeredSlots.some((s) => s.name === 'sidebar.right.pane.tab' && s.token.meta.key === 'bizhi-companion'));
   assert.ok(registeredSlots.some((s) => s.name === 'sidebar.right.pane.tab.title' && s.token.meta.key === 'bizhi-companion'));
   assert.ok(registeredSlots.some((s) => s.name === 'settings.section' && s.token.meta.id === 'bizhi-companion'));
+  assert.match(clientCode, /SnowLuma ↗/);
+  assert.match(clientCode, /qzone_import/);
 
   for (const d of disposers) d();
   assert.equal(registeredTabs.length, 0);

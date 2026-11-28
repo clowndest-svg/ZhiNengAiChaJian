@@ -205,6 +205,7 @@ async function ensureDaemon() {
       ...process.env,
       PORT: String(PORT),
       OPEN_BROWSER: '0',
+      BIZHI_QQ_PROVIDER: (process.env.BIZHI_QQ_PROVIDER || loadDotEnvValue('BIZHI_QQ_PROVIDER') || 'snowluma').trim(),
       BIZHI_INTERNAL_TOKEN: INTERNAL_TOKEN,
       BIZHI_MCP_SAMPLING_URL: samplingUrl,
       BIZHI_MCP_SAMPLING_TOKEN: SAMPLING_TOKEN,
@@ -1101,12 +1102,13 @@ async function runTool(name, args = {}) {
     }
 
     case 'bizhi_open_panel': {
-      const [status, settings, selfNotes, inbox, momLetter] = await Promise.all([
+      const [status, settings, selfNotes, inbox, momLetter, qqSetup] = await Promise.all([
         api('/api/status').catch(() => null),
         api('/api/settings').catch(() => null),
         api('/api/self-notes?versions=1').catch(() => null),
         api('/api/agent/inbox').catch(() => null),
         api('/api/mom-letter').catch(() => null),
+        api('/api/qq/setup').catch(() => null),
       ]);
       return {
         ok: true,
@@ -1114,6 +1116,9 @@ async function runTool(name, args = {}) {
         settings: settings ? { ...settings, momLetter: momLetter?.content ?? '' } : null,
         selfNotes,
         inbox,
+        qqSetup,
+        provider: qqSetup?.provider || null,
+        consoleUrl: BASE_URL + '/',
       };
     }
 

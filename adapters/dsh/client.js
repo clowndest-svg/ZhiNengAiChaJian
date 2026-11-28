@@ -8,11 +8,11 @@ window.__ModuleLoader__.load({
     var React = require('react');
     var h = React.createElement;
 
-    var CSS_ID = 'bizhi-companion-dsh/console-theme.v2.css';
+    var CSS_ID = 'bizhi-companion-dsh/console-theme.v3.css';
     var CSS = [
       '.__bz_wrap{box-sizing:border-box;position:relative;color:#f1edf7;font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:13px;line-height:1.55;background:radial-gradient(600px 320px at 8% 0%,rgba(125,74,170,.22),transparent 65%),radial-gradient(500px 340px at 95% 95%,rgba(81,57,104,.22),transparent 60%),#15131b;border-radius:14px;padding:12px 12px 72px;min-height:100%;overflow-x:hidden}',
       '.__bz_wrap *{box-sizing:border-box}',
-      '.__bz_topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:16px;background:rgba(27,23,34,.94);border:1px solid #393242;box-shadow:inset 0 1px 0 rgba(229,203,255,.06),0 8px 24px rgba(0,0,0,.28);margin-bottom:10px}',
+      '.__bz_topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border-radius:16px;background:rgba(27,23,34,.94);border:1px solid #393242;box-shadow:inset 0 1px 0 rgba(229,203,255,.06),0 8px 24px rgba(0,0,0,.28);margin-bottom:10px;flex-wrap:wrap}',
       '.__bz_topId{display:flex;align-items:center;gap:10px;min-width:0;flex:1}',
       '.__bz_avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #8d6ba8;background:#2c2638;flex:none}',
       '.__bz_nameRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
@@ -29,7 +29,7 @@ window.__ModuleLoader__.load({
       '.__bz_pill{border:1px solid #393242;background:#211e29;color:#bdb4cc;padding:4px 10px;border-radius:999px;font:inherit;font-size:11px;cursor:pointer}',
       '.__bz_pill.active{background:linear-gradient(135deg,#513968,#33273f);border-color:#8d6ba8;color:#f3e7ff}',
       '.__bz_card{background:linear-gradient(135deg,#272130,#211e29 65%);border:1px solid #393242;border-radius:16px;padding:13px 14px;margin-bottom:10px;box-shadow:inset 0 1px 0 rgba(229,203,255,.05),0 6px 20px rgba(0,0,0,.18)}',
-      '.__bz_cardHdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}',
+      '.__bz_cardHdr{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}',
       '.__bz_cardTitle{font-size:13px;font-weight:700;color:#dfcafa;letter-spacing:.02em}',
       '.__bz_profHead{display:flex;align-items:center;gap:11px;margin-bottom:10px}',
       '.__bz_profAvatar{width:48px;height:48px;border-radius:14px;object-fit:cover;border:1px solid #8d6ba8;background:#2c2638;flex:none}',
@@ -40,7 +40,7 @@ window.__ModuleLoader__.load({
       '.__bz_statsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}',
       '.__bz_stat{background:#1b1722;border:1px solid #393242;border-radius:11px;padding:8px 10px}',
       '.__bz_statK{font-size:11px;color:#aaa0b9}',
-      '.__bz_statV{font-size:13px;font-weight:600;color:#f1edf7;margin-top:2px;word-break:break-word}',
+      '.__bz_statV{font-size:12px;font-weight:600;color:#f1edf7;margin-top:2px;word-break:break-word}',
       '.__bz_fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:9px}',
       '.__bz_field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#bdb4cc}',
       '.__bz_field.full{grid-column:1 / -1}',
@@ -52,11 +52,14 @@ window.__ModuleLoader__.load({
       '.__bz_switch.on{background:linear-gradient(135deg,#b79be9,#8d6ba8);border-color:#dfcafa}',
       '.__bz_switchKnob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#f5eaff;transition:transform .15s}',
       '.__bz_switch.on .__bz_switchKnob{transform:translateX(16px);background:#21152f}',
-      '.__bz_btn{border:1px solid #554762;background:rgba(197,164,245,.08);color:#f1edf7;border-radius:10px;padding:7px 12px;font:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s}',
-      '.__bz_btn:hover:not(:disabled){background:#392b49;border-color:#8d6ba8}',
+      '.__bz_row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
+      '.__bz_btn,.__bz_linkBtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #554762;background:rgba(197,164,245,.08);color:#f1edf7;border-radius:10px;padding:6px 11px;font:inherit;font-size:12px;font-weight:500;cursor:pointer;text-decoration:none;transition:all .15s}',
+      '.__bz_btn:hover:not(:disabled),.__bz_linkBtn:hover{background:#392b49;border-color:#8d6ba8;color:#f5eaff}',
       '.__bz_btn:disabled{opacity:.5;cursor:not-allowed}',
       '.__bz_btn.primary{background:linear-gradient(135deg,#cfaff7,#b79be9);border-color:transparent;color:#21152f;font-weight:700;box-shadow:0 3px 12px rgba(165,123,213,.22)}',
       '.__bz_btn.primary:hover:not(:disabled){background:linear-gradient(135deg,#dfc4ff,#cbb0f7)}',
+      '.__bz_linkBtn.accent{background:linear-gradient(135deg,#513968,#33273f);border-color:#8d6ba8;color:#f3e7ff}',
+      '.__bz_mono{font-family:ui-monospace,Consolas,monospace;font-size:11px;background:#15131b;border:1px solid #393242;border-radius:8px;padding:6px 8px;color:#dfcafa;word-break:break-all}',
       '.__bz_chatBox{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;padding-right:2px;margin-bottom:8px}',
       '.__bz_bubble{max-width:88%;padding:8px 12px;border-radius:14px;font-size:12px;white-space:pre-wrap;word-break:break-word}',
       '.__bz_bubble.her{align-self:flex-start;background:#292331;border:1px solid #393242;border-bottom-left-radius:4px}',
@@ -260,8 +263,9 @@ window.__ModuleLoader__.load({
       async function runAction(action) {
         setBusy(true);
         try {
-          await apiJson('/bizhi-dsh/api/action', { action: action });
-          notify('已执行动作：' + action, 'ok');
+          var out = await apiJson('/bizhi-dsh/api/action', { action: action });
+          var msg = (out.data && (out.data.reason || out.data.hint || out.data.message)) || ('已执行动作：' + action);
+          notify(msg, 'ok');
           await reload();
         } catch (err) {
           notify(err.message || '执行失败', 'err');
@@ -292,6 +296,18 @@ window.__ModuleLoader__.load({
       var valence = Math.round(((typeof mood.valence === 'number' ? mood.valence : 0.65)) * 100);
       var energy = Math.round(((typeof mood.energy === 'number' ? mood.energy : 0.72)) * 100);
       var affection = Math.round(((typeof mood.affection === 'number' ? mood.affection : 0.8)) * 100);
+      var provider = (snap && (snap.provider || (snap.qqSetup && snap.qqSetup.provider))) || {
+        id: 'snowluma',
+        name: 'SnowLuma',
+        webUiUrl: 'http://127.0.0.1:5099/',
+        processesUrl: 'http://127.0.0.1:5099/processes',
+        wsUrl: 'ws://127.0.0.1:7788/onebot/snowluma',
+        installed: false,
+        loginHint: '在桌面 QQ 扫码登录机器人小号，再打开 SnowLuma 进程注入页手动接入该进程。',
+      };
+      var snowWebUrl = provider.webUiUrl || 'http://127.0.0.1:5099/';
+      var snowProcUrl = provider.processesUrl || 'http://127.0.0.1:5099/processes';
+      var consoleUrl = (snap && snap.consoleUrl) || ('http://127.0.0.1:' + ((snap && snap.port) || 7788) + '/');
       var showGroup = function (key) { return sec === 'all' || sec === key; };
 
       return h('div', { className: '__bz_wrap' },
@@ -306,7 +322,11 @@ window.__ModuleLoader__.load({
                   online ? ('在线 :' + snap.port) : '配置模式'),
                 h('span', { className: '__bz_chip' }, mood.label || mood.name || activeBackend)),
               h('div', { className: '__bz_sub' }, comp.intro || '有点小傲娇、但很会照顾人的女朋友'))),
-          h('button', { className: '__bz_btn', disabled: busy, onClick: reload }, '刷新')),
+          h('div', { className: '__bz_row' },
+            provider.id === 'snowluma'
+              ? h('a', { className: '__bz_linkBtn accent', href: snowWebUrl, target: '_blank', rel: 'noopener noreferrer', title: '打开 SnowLuma 注入管理页（新标签页）' }, 'SnowLuma ↗')
+              : null,
+            h('button', { className: '__bz_btn', disabled: busy, onClick: reload }, '刷新'))),
 
         h('div', { className: '__bz_nav' },
           [['overview', '陪伴总览'], ['settings', '全部设置'], ['persona', '人设档案'], ['chat', '对话收件箱']].map(function (it) {
@@ -336,6 +356,22 @@ window.__ModuleLoader__.load({
 
           h('div', { className: '__bz_card' },
             h('div', { className: '__bz_cardHdr' },
+              h('span', { className: '__bz_cardTitle' }, provider.name + ' QQ 注入入口与联动'),
+              h('span', { className: '__bz_chip' }, provider.installed ? '已就绪' : '需指定重资产路径')),
+            h('div', { className: '__bz_muted', style: { marginBottom: '8px' } }, provider.loginHint || ''),
+            h('div', { className: '__bz_mono', style: { marginBottom: '8px' } }, '反向 WS: ' + (provider.wsUrl || 'ws://127.0.0.1:7788/onebot/snowluma')),
+            h('div', { className: '__bz_row' },
+              h('a', { className: '__bz_linkBtn accent', href: snowWebUrl, target: '_blank', rel: 'noopener noreferrer' }, '打开 ' + provider.name + ' 概览 ↗'),
+              provider.processesUrl
+                ? h('a', { className: '__bz_linkBtn accent', href: snowProcUrl, target: '_blank', rel: 'noopener noreferrer' }, '打开进程注入页 ↗')
+                : null,
+              h('a', { className: '__bz_linkBtn', href: consoleUrl, target: '_blank', rel: 'noopener noreferrer' }, '原完整控制台 ↗'),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qq_start'); } }, '启动/接入 QQ'),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qq_test'); } }, '发 QQ 测试消息'),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qzone_import'); } }, '从 ' + provider.name + ' 导入空间 Cookie'))),
+
+          h('div', { className: '__bz_card' },
+            h('div', { className: '__bz_cardHdr' },
               h('span', { className: '__bz_cardTitle' }, '让她做点什么'),
               h('span', { className: '__bz_muted' }, online ? '守护进程已就绪' : '对话“查看小知状态”即可唤醒')),
             h('div', { className: '__bz_quickGrid' }, [
@@ -343,6 +379,8 @@ window.__ModuleLoader__.load({
               ['daily', '写今日日记', false],
               ['dream', '睡前做梦', false],
               ['weekly', '生成周记', false],
+              ['compact', '压缩记忆', false],
+              ['handover', '给未来写交接信', false],
               ['model_test', '测模型通道', false],
             ].map(function (a) {
               return h('button', {
@@ -357,7 +395,7 @@ window.__ModuleLoader__.load({
             h('div', { className: '__bz_cardHdr' }, h('span', { className: '__bz_cardTitle' }, '系统与通道读数')),
             h('div', { className: '__bz_statsGrid' }, [
               ['模型后端', activeBackend],
-              ['QQ 通道', snap?.status?.qq?.connected ? '已连接' : (snap?.settings?.qq?.enabled ? '已启用待连' : '已关闭')],
+              ['QQ 协议端', provider.name + (snap?.status?.qq?.connected ? '（已连接）' : '（待接入）')],
               ['三层记忆', online ? ((snap?.status?.memories?.total ?? 0) + ' 条') : '唤醒后可读'],
               ['QQ 控 Agent', snap?.settings?.qq?.agentBridgeMode || 'command'],
               ['远程收件箱', online ? (((snap?.inbox?.tasks || []).filter(function (x) { return x.status === 'pending'; }).length) + ' 条待处理') : '0 条'],
@@ -370,7 +408,7 @@ window.__ModuleLoader__.load({
 
         tab === 'settings' ? h(React.Fragment, null,
           h('div', { className: '__bz_subNav' },
-            [['all', '全部分区'], ['core', '身份与模型'], ['qq', 'QQ 通道'], ['mem', '记忆与陪伴'], ['voice', '情绪语音'], ['social', '社交平台'], ['safe', '搜索与安全']].map(function (p) {
+            [['all', '全部分区'], ['core', '身份与模型'], ['qq', 'QQ 与 SnowLuma'], ['mem', '记忆与陪伴'], ['voice', '情绪语音'], ['social', '社交平台'], ['safe', '搜索与安全']].map(function (p) {
               return h('button', {
                 key: p[0],
                 className: '__bz_pill' + (sec === p[0] ? ' active' : ''),
@@ -409,7 +447,19 @@ window.__ModuleLoader__.load({
               renderInput('CLI 超时（秒）', 'model.agentCliTimeoutSeconds', { type: 'number', min: '15', max: '300' }))) : null,
 
           showGroup('qq') ? h('div', { className: '__bz_card' },
-            h('div', { className: '__bz_cardHdr' }, h('span', { className: '__bz_cardTitle' }, '② QQ 通道 & /agent 远程控制')),
+            h('div', { className: '__bz_cardHdr' },
+              h('span', { className: '__bz_cardTitle' }, '② QQ 通道、SnowLuma 注入 & /agent 远程控制'),
+              h('div', { className: '__bz_row' },
+                h('a', { className: '__bz_linkBtn accent', href: snowWebUrl, target: '_blank', rel: 'noopener noreferrer' }, 'SnowLuma 概览 ↗'),
+                provider.processesUrl
+                  ? h('a', { className: '__bz_linkBtn accent', href: snowProcUrl, target: '_blank', rel: 'noopener noreferrer' }, '进程注入页 ↗')
+                  : null)),
+            h('div', { className: '__bz_muted', style: { marginBottom: '8px' } },
+              '协议端：' + provider.name + (provider.installed ? ('（已找到：' + (provider.dir || '') + '）') : '（未检测到目录）') + ' · 反向 WS：' + (provider.wsUrl || '')),
+            h('div', { className: '__bz_row', style: { marginBottom: '10px' } },
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qq_start'); } }, '启动/接入 ' + provider.name),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qq_stop'); } }, '停止 ' + provider.name),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qq_test'); } }, '发测试消息')),
             h('div', { className: '__bz_fields' },
               renderInput('启用 OneBot v11 QQ 通道', 'qq.enabled', { type: 'checkbox' }),
               renderInput('白名单首人自动绑为主人', 'qq.autoBindWhitelist', { type: 'checkbox' }),
@@ -417,7 +467,7 @@ window.__ModuleLoader__.load({
               renderInput('主动发送表情包', 'qq.sendStickers', { type: 'checkbox' }),
               renderInput('没回复时自然补一句', 'qq.selfFollowUp', { type: 'checkbox' }),
               renderInput('Windows 断线气泡提醒', 'qq.desktopNotify', { type: 'checkbox' }),
-              renderInput('机器人小号 QQ', 'qq.botAccount', { placeholder: '5~12 位数字' }),
+              renderInput('机器人小号 QQ', 'qq.botAccount', { placeholder: '5~12 位数字（同步写入 qq-account.txt）' }),
               renderInput('每小时回复上限', 'qq.maxRepliesPerHour', { type: 'number', min: '1', max: '500' }),
               renderInput('主人私聊白名单（逗号分隔）', 'qq.whitelist', { csv: true, full: true }),
               renderInput('群聊白名单（逗号分隔）', 'qq.groupWhitelist', { csv: true, full: true }),
@@ -455,7 +505,12 @@ window.__ModuleLoader__.load({
               renderInput('RVC 音色模型名', 'tts.rvc.model'))) : null,
 
           showGroup('social') ? h('div', { className: '__bz_card' },
-            h('div', { className: '__bz_cardHdr' }, h('span', { className: '__bz_cardTitle' }, '⑤ 多平台社交运营')),
+            h('div', { className: '__bz_cardHdr' }, h('span', { className: '__bz_cardTitle' }, '⑤ 多平台社交运营与登录联动')),
+            h('div', { className: '__bz_row', style: { marginBottom: '10px' } },
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('qzone_import'); } }, '从 ' + provider.name + ' 导入空间 Cookie'),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('xhs_login'); } }, '小红书登录窗口'),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('x_login'); } }, 'X 登录窗口'),
+              h('button', { className: '__bz_btn', disabled: busy, onClick: function () { runAction('douyin_connect'); } }, '抖音绑定')),
             h('div', { className: '__bz_fields' },
               renderInput('启用社交平台总开关', 'social.enabled', { type: 'checkbox' }),
               renderInput('QQ 空间自动回复', 'social.qzoneAutoReply', { type: 'checkbox' }),
@@ -559,7 +614,7 @@ window.__ModuleLoader__.load({
               id: 'bizhi-companion',
               order: 25,
               title: function () { return '小知 BiZhi'; },
-              description: function () { return '仿原控制台的陪伴、全部设置、人设档案与对话面板'; },
+              description: function () { return '仿原控制台的陪伴、SnowLuma 注入跳转、全部设置与对话面板'; },
               icon: BizhiIcon,
             }],
           }));

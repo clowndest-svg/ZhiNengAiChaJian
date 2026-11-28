@@ -213,7 +213,7 @@ export function resolveDshProfiles({ dshHome, dshProfile = 'auto' } = {}) {
   return existing.length ? existing : ['desktop'];
 }
 
-export function buildMcpEnv({ reuseData = '', assetsRoot = '', port = '', extra = {} } = {}) {
+export function buildMcpEnv({ reuseData = '', assetsRoot = '', port = '', qqProvider = '', extra = {} } = {}) {
   const env = { ...extra };
   if (reuseData) {
     const dataPath = path.resolve(reuseData);
@@ -233,6 +233,7 @@ export function buildMcpEnv({ reuseData = '', assetsRoot = '', port = '', extra 
   }
   if (assetsRoot) env.BIZHI_ASSETS_ROOT = path.resolve(assetsRoot);
   if (port) env.PORT = String(port);
+  if (qqProvider) env.BIZHI_QQ_PROVIDER = String(qqProvider);
   return env;
 }
 
@@ -341,6 +342,7 @@ export function installAgentTargets({
   reuseData = '',
   assetsRoot = '',
   port = '',
+  qqProvider = '',
   dshProfile = 'auto',
   mcpOnly = false,
   homeDir = os.homedir(),
@@ -356,7 +358,7 @@ export function installAgentTargets({
   const normalizedTargets = targets.map(normalizeTargetName).filter(Boolean);
   const expanded = normalizedTargets.includes('all') ? ALL_TARGETS : [...new Set(normalizedTargets)];
   const mcpEntry = path.join(pluginRoot, 'src', 'mcp-server.js');
-  const env = buildMcpEnv({ reuseData, assetsRoot, port });
+  const env = buildMcpEnv({ reuseData, assetsRoot, port, qqProvider });
   const hasCustomEnv = Object.keys(env).length > 0;
   const results = [];
 
@@ -427,7 +429,7 @@ export function installAgentTargets({
         const nextPatch = upsertDshCordisPatch(beforePatch, {
           command: nodeExe,
           args: [mcpEntry],
-          env: { ...env, BIZHI_AGENT_CLI: 'dsh' },
+          env: { BIZHI_QQ_PROVIDER: qqProvider || 'snowluma', ...env, BIZHI_AGENT_CLI: 'dsh' },
         });
         writeTextSafe(patchFile, nextPatch, { dryRun });
 
@@ -548,7 +550,7 @@ export function installAgentTargets({
 }
 
 function parseCliArgs(argv) {
-  const opts = { targets: [], uninstall: false, reuseData: '', assetsRoot: '', port: '', dshProfile: 'auto', mcpOnly: false, dryRun: false };
+  const opts = { targets: [], uninstall: false, reuseData: '', assetsRoot: '', port: '', qqProvider: '', dshProfile: 'auto', mcpOnly: false, dryRun: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--target' && argv[i + 1]) opts.targets.push(...argv[++i].split(',').map((s) => s.trim()).filter(Boolean));
@@ -556,6 +558,7 @@ function parseCliArgs(argv) {
     else if (arg === '--reuse-data' && argv[i + 1]) opts.reuseData = argv[++i];
     else if (arg === '--assets-root' && argv[i + 1]) opts.assetsRoot = argv[++i];
     else if (arg === '--port' && argv[i + 1]) opts.port = argv[++i];
+    else if (arg === '--qq-provider' && argv[i + 1]) opts.qqProvider = argv[++i];
     else if (arg === '--dsh-profile' && argv[i + 1]) opts.dshProfile = argv[++i];
     else if (arg === '--mcp-only') opts.mcpOnly = true;
     else if (arg === '--dry-run') opts.dryRun = true;
@@ -574,6 +577,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
       '  --reuse-data <data目录路径>    复用已有 BiZhi 的 data/、settings.json、persona.md 与重资产',
       '  --assets-root <目录路径>       指定 asr/voice/snowluma/napcat 所在目录',
       '  --port <端口号>                覆盖默认端口（默认 7788）',
+      '  --qq-provider <snowluma|napcat> 指定 QQ 协议端（插件模式默认 snowluma）',
       '  --dsh-profile <profile>        dsh profile 名称或逗号列表（默认 auto：自动探测 desktop / web）',
       '  --mcp-only                     Antigravity 强制使用 mcp add + skill 而非整包 plugin install',
       '  --uninstall                    卸载配置（不删除记忆与个人设置数据）',

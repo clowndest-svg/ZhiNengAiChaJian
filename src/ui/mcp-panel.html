@@ -36,17 +36,13 @@
   }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0;
-    padding: 0;
+    margin: 0; padding: 0;
     background: radial-gradient(640px 320px at 8% 0%, rgba(125, 74, 170, 0.2), transparent 65%), var(--bg);
-    color: var(--text);
-    font-family: var(--font);
-    font-size: 13px;
-    line-height: 1.55;
+    color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.55;
   }
   .wrap { padding: 12px 12px 72px; }
   .topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     padding: 11px 13px; border-radius: 16px;
     background: var(--surface1); border: 1px solid var(--line);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); margin-bottom: 10px;
@@ -76,10 +72,7 @@
     border: 1px solid transparent; background: transparent; color: var(--muted);
     padding: 7px 4px; border-radius: 10px; font: inherit; font-size: 12px; cursor: pointer;
   }
-  .nav-btn.active {
-    background: linear-gradient(135deg, #513968, #33273f);
-    border-color: #8d6ba8; color: #f3e7ff; font-weight: 600;
-  }
+  .nav-btn.active { background: linear-gradient(135deg, #513968, #33273f); border-color: #8d6ba8; color: #f3e7ff; font-weight: 600; }
   .pane { display: none; }
   .pane.active { display: block; }
   .subnav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -92,12 +85,12 @@
     background: linear-gradient(135deg, var(--surface2), var(--surface1) 65%);
     border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; margin-bottom: 10px;
   }
-  .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
   .card-title { font-size: 13px; font-weight: 700; color: var(--accent); }
   .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; }
   .stat-k { font-size: 11px; color: var(--faint); }
-  .stat-v { font-size: 13px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+  .stat-v { font-size: 12px; font-weight: 600; margin-top: 2px; word-break: break-word; }
   .meter { display: grid; grid-template-columns: 50px 1fr 34px; align-items: center; gap: 8px; margin: 6px 0; font-size: 11px; color: var(--muted); }
   .track { height: 7px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
   .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9faff8, #c5a4f5); }
@@ -115,15 +108,15 @@
     padding: 8px 11px; border-radius: 11px; background: var(--bg); border: 1px solid var(--line); cursor: pointer; font-size: 12px;
   }
   .toggle-row input { width: 36px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   button.btn {
     border: 1px solid var(--line-strong); background: rgba(197, 164, 245, 0.08); color: var(--text);
-    border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 12px; cursor: pointer;
+    border-radius: 10px; padding: 6px 11px; font: inherit; font-size: 12px; cursor: pointer;
   }
-  button.btn.primary {
-    background: linear-gradient(135deg, var(--accent-btn1), var(--accent-btn2));
-    border-color: transparent; color: #21152f; font-weight: 700;
-  }
+  button.btn.accent { background: linear-gradient(135deg, #513968, #33273f); border-color: #8d6ba8; color: #f3e7ff; }
+  button.btn.primary { background: linear-gradient(135deg, var(--accent-btn1), var(--accent-btn2)); border-color: transparent; color: #21152f; font-weight: 700; }
   button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 11px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; color: var(--accent); word-break: break-all; margin-bottom: 8px; }
   .savebar {
     position: sticky; bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     padding: 9px 12px; border-radius: 14px; background: var(--surface1); border: 1px solid var(--line-strong);
@@ -154,7 +147,10 @@
         <div class="sub" id="brandSub">正在连接 MCP 宿主…</div>
       </div>
     </div>
-    <button class="btn" id="btnRefresh">刷新</button>
+    <div class="row">
+      <button class="btn accent" id="btnTopSnow">SnowLuma ↗</button>
+      <button class="btn" id="btnRefresh">刷新</button>
+    </div>
   </div>
 
   <div class="nav">
@@ -174,6 +170,24 @@
       <div class="meter"><span>亲密</span><div class="track"><div class="fill" id="barAffection" style="width:80%"></div></div><span id="pctAffection">80%</span></div>
       <div class="muted" id="moodReason" style="margin-top:6px;">等待同步心情…</div>
     </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title" id="snowCardTitle">SnowLuma QQ 注入入口与联动</span>
+        <span class="chip" id="snowStatusChip">检测中</span>
+      </div>
+      <div class="muted" id="snowHint" style="margin-bottom:6px;">在桌面 QQ 中扫码登录机器人小号，再打开 SnowLuma 进程注入页手动接入。</div>
+      <div class="mono" id="snowWsLine">反向 WS: ws://127.0.0.1:7788/onebot/snowluma</div>
+      <div class="row">
+        <button class="btn accent" id="btnSnowWeb">打开 SnowLuma 概览 ↗</button>
+        <button class="btn accent" id="btnSnowProc">打开进程注入页 ↗</button>
+        <button class="btn" id="btnOpenConsole">原完整控制台 ↗</button>
+        <button class="btn" data-qq="restart_qr">启动/接入 QQ</button>
+        <button class="btn" data-qq="test_message">发 QQ 测试消息</button>
+        <button class="btn" data-qzone="import_napcat">从 SnowLuma 导入空间 Cookie</button>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-hdr"><span class="card-title">让她做点什么</span></div>
       <div class="quick">
@@ -181,6 +195,8 @@
         <button class="btn" data-action="daily">写今日日记</button>
         <button class="btn" data-action="dream">睡前做梦</button>
         <button class="btn" data-action="weekly">生成周记</button>
+        <button class="btn" data-action="compact">压缩记忆</button>
+        <button class="btn" data-action="handover">给未来写交接信</button>
         <button class="btn" data-ctrl="model_test">测试模型通道</button>
         <button class="btn" data-ctrl="restart">重启守护进程</button>
       </div>
@@ -195,7 +211,7 @@
     <div class="subnav" id="subnav">
       <button class="pill active" data-sec="all">全部分区</button>
       <button class="pill" data-sec="core">身份与模型</button>
-      <button class="pill" data-sec="qq">QQ 通道</button>
+      <button class="pill" data-sec="qq">QQ 与 SnowLuma</button>
       <button class="pill" data-sec="mem">记忆与陪伴</button>
       <button class="pill" data-sec="voice">情绪语音</button>
       <button class="pill" data-sec="social">社交运营</button>
@@ -235,7 +251,18 @@
     </div>
 
     <div class="card" data-group="qq">
-      <div class="card-hdr"><span class="card-title">② QQ 通道 & /agent 远程控制</span></div>
+      <div class="card-hdr">
+        <span class="card-title">② QQ 通道、SnowLuma 注入 & /agent 远程控制</span>
+        <div class="row">
+          <button class="btn accent" id="btnSnowWeb2">SnowLuma 概览 ↗</button>
+          <button class="btn accent" id="btnSnowProc2">进程注入页 ↗</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn" data-qq="restart_qr">启动/接入 QQ</button>
+        <button class="btn" data-qq="stop">停止 QQ</button>
+        <button class="btn" data-qq="test_message">发测试消息</button>
+      </div>
       <div class="fields">
         <label class="toggle-row"><span>启用 OneBot v11 QQ 通道</span><input type="checkbox" data-path="qq.enabled" /></label>
         <label class="toggle-row"><span>白名单首人自动绑为主人</span><input type="checkbox" data-path="qq.autoBindWhitelist" /></label>
@@ -287,7 +314,13 @@
     </div>
 
     <div class="card" data-group="social">
-      <div class="card-hdr"><span class="card-title">⑤ 多平台社交运营</span></div>
+      <div class="card-hdr"><span class="card-title">⑤ 多平台社交运营与登录联动</span></div>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="btn" data-qzone="import_napcat">从 SnowLuma 导入空间 Cookie</button>
+        <button class="btn" data-xhs="login">小红书登录窗口</button>
+        <button class="btn" data-x="login">X 登录窗口</button>
+        <button class="btn" data-dy="connect">抖音绑定</button>
+      </div>
       <div class="fields">
         <label class="toggle-row"><span>启用社交平台总开关</span><input type="checkbox" data-path="social.enabled" /></label>
         <label class="toggle-row"><span>QQ 空间自动回复</span><input type="checkbox" data-path="social.qzoneAutoReply" /></label>
@@ -360,6 +393,11 @@
   const pending = new Map();
   let inFlight = 0;
   const queue = [];
+  let links = {
+    snowWebUrl: 'http://127.0.0.1:5099/',
+    snowProcUrl: 'http://127.0.0.1:5099/processes',
+    consoleUrl: 'http://127.0.0.1:7788/',
+  };
 
   function showToast(text, kind = 'ok') {
     const el = document.getElementById('toast');
@@ -371,26 +409,28 @@
 
   function applyHostContext(ctx) {
     if (!ctx || typeof ctx !== 'object') return;
-    if (ctx.theme === 'light' || ctx.theme === 'dark') {
-      document.documentElement.dataset.theme = ctx.theme;
-    }
+    if (ctx.theme === 'light' || ctx.theme === 'dark') document.documentElement.dataset.theme = ctx.theme;
   }
 
-  function postRpc(payload) {
-    if (inIframe) window.parent.postMessage(payload, '*');
-  }
+  function postRpc(payload) { if (inIframe) window.parent.postMessage(payload, '*'); }
 
   function rawRequest(method, params, timeoutMs = 45000) {
     if (!inIframe) return Promise.reject(new Error('当前不在 MCP App 宿主中'));
     const id = nextId++;
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        pending.delete(id);
-        reject(new Error('请求超时: ' + method));
-      }, timeoutMs);
+      const timer = setTimeout(() => { pending.delete(id); reject(new Error('请求超时: ' + method)); }, timeoutMs);
       pending.set(id, { resolve, reject, timer });
       postRpc({ jsonrpc: '2.0', id, method, params });
     });
+  }
+
+  function openExternal(url) {
+    if (!url) return;
+    if (inIframe) {
+      rawRequest('ui/open-link', { url }).catch(() => { try { window.open(url, '_blank', 'noopener'); } catch {} });
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
   }
 
   function pumpQueue() {
@@ -400,8 +440,7 @@
       rawRequest('tools/call', { name: job.name, arguments: job.args || {} })
         .then((res) => {
           if (res && res.isError) {
-            const msg = (res.content && res.content[0] && res.content[0].text) || '调用失败';
-            job.reject(new Error(msg));
+            job.reject(new Error((res.content && res.content[0] && res.content[0].text) || '调用失败'));
             return;
           }
           if (res && res.structuredContent) { job.resolve(res.structuredContent); return; }
@@ -414,10 +453,7 @@
   }
 
   function callTool(name, args = {}) {
-    return new Promise((resolve, reject) => {
-      queue.push({ name, args, resolve, reject });
-      pumpQueue();
-    });
+    return new Promise((resolve, reject) => { queue.push({ name, args, resolve, reject }); pumpQueue(); });
   }
 
   function getByPath(obj, dotPath) {
@@ -438,7 +474,18 @@
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function renderStatus(status) {
+  function renderStatus(status, qqSetup, provider, consoleUrl) {
+    const p = qqSetup?.provider || provider || { id: 'snowluma', name: 'SnowLuma', webUiUrl: 'http://127.0.0.1:5099/', processesUrl: 'http://127.0.0.1:5099/processes' };
+    links.snowWebUrl = p.webUiUrl || 'http://127.0.0.1:5099/';
+    links.snowProcUrl = p.processesUrl || 'http://127.0.0.1:5099/processes';
+    if (consoleUrl) links.consoleUrl = consoleUrl;
+
+    document.getElementById('snowCardTitle').textContent = (p.name || 'SnowLuma') + ' QQ 注入入口与联动';
+    document.getElementById('snowStatusChip').textContent = (qqSetup?.installed ?? p.installed) ? '已就绪' : '需指定重资产路径';
+    document.getElementById('snowHint').textContent = p.loginHint || '';
+    document.getElementById('snowWsLine').textContent = '反向 WS: ' + (qqSetup?.wsUrl || p.wsUrl || 'ws://127.0.0.1:7788/onebot/snowluma');
+    document.getElementById('btnTopSnow').style.display = p.id === 'snowluma' ? '' : 'none';
+
     if (!status || typeof status !== 'object') return;
     const app = status.app || {};
     const agent = status.agent || {};
@@ -449,7 +496,7 @@
     document.getElementById('brandTitle').textContent = app.name || '小知';
     document.getElementById('connChip').textContent = qq.connected ? 'QQ 在线' : '服务在线';
     document.getElementById('moodChip').textContent = mood.label || mood.name || '平静';
-    document.getElementById('brandSub').textContent = '模型后端: ' + (agent.activeBackend || 'auto') + ' · QQ: ' + (qq.connected ? '在线' : '未连接');
+    document.getElementById('brandSub').textContent = '模型: ' + (agent.activeBackend || 'auto') + ' · QQ(' + (p.name || 'SnowLuma') + '): ' + (qq.connected ? '在线' : '待接入');
 
     const v = Math.round((typeof mood.valence === 'number' ? mood.valence : 0.65) * 100);
     const e = Math.round((typeof mood.energy === 'number' ? mood.energy : 0.72) * 100);
@@ -464,7 +511,7 @@
 
     const rows = [
       ['当前模型通道', agent.activeBackend || 'auto'],
-      ['QQ 通道', qq.connected ? '已连接' : '未连接'],
+      ['QQ 协议端', (p.name || 'SnowLuma') + (qq.connected ? '（已连接）' : '（待接入）')],
       ['三层记忆数', (mem.total ?? mem.mid ?? 0) + ' 条'],
       ['待办惦记', (status.intentions?.length ?? 0) + ' 项'],
       ['QQ 远程收件箱', (status.agentInbox?.pending ?? 0) + ' 条待处理'],
@@ -491,8 +538,7 @@
   }
 
   function renderSelfNotes(notes) {
-    const box = document.getElementById('selfNotesBox');
-    box.textContent = (notes && (notes.text || notes.content)) || '暂无自我档案记录';
+    document.getElementById('selfNotesBox').textContent = (notes && (notes.text || notes.content)) || '暂无自我档案记录';
   }
 
   function renderInbox(inbox) {
@@ -509,7 +555,7 @@
 
   function applySnapshot(data) {
     if (!data || typeof data !== 'object') return;
-    if (data.status) renderStatus(data.status);
+    if (data.status || data.qqSetup || data.provider) renderStatus(data.status, data.qqSetup, data.provider, data.consoleUrl);
     if (data.settings) renderSettings(data.settings);
     if (data.selfNotes) renderSelfNotes(data.selfNotes);
     if (data.inbox) renderInbox(data.inbox);
@@ -542,6 +588,13 @@
     });
   });
 
+  document.getElementById('btnTopSnow').addEventListener('click', () => openExternal(links.snowWebUrl));
+  document.getElementById('btnSnowWeb').addEventListener('click', () => openExternal(links.snowWebUrl));
+  document.getElementById('btnSnowWeb2').addEventListener('click', () => openExternal(links.snowWebUrl));
+  document.getElementById('btnSnowProc').addEventListener('click', () => openExternal(links.snowProcUrl));
+  document.getElementById('btnSnowProc2').addEventListener('click', () => openExternal(links.snowProcUrl));
+  document.getElementById('btnOpenConsole').addEventListener('click', () => openExternal(links.consoleUrl));
+
   document.getElementById('btnRefresh').addEventListener('click', reloadAll);
   document.querySelectorAll('[data-action]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -555,6 +608,46 @@
     btn.addEventListener('click', async () => {
       btn.disabled = true;
       try { const res = await callTool('bizhi_service_control', { action: btn.dataset.ctrl }); showToast(res.ok === false ? (res.error || '执行异常') : '执行成功'); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+  });
+  document.querySelectorAll('[data-qq]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { const res = await callTool('bizhi_qq_manage', { action: btn.dataset.qq }); showToast(res.reason || res.message || 'QQ 操作已执行'); await reloadAll(); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+  });
+  document.querySelectorAll('[data-qzone]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await callTool('bizhi_qzone', { action: btn.dataset.qzone }); showToast('已尝试从协议端导入空间 Cookie'); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+  });
+  document.querySelectorAll('[data-xhs]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await callTool('bizhi_xhs', { action: btn.dataset.xhs }); showToast('已打开小红书登录窗口'); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+  });
+  document.querySelectorAll('[data-x]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await callTool('bizhi_x', { action: btn.dataset.x }); showToast('已打开 X 登录窗口'); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+  });
+  document.querySelectorAll('[data-dy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await callTool('bizhi_douyin', { action: btn.dataset.dy, login: true }); showToast('已打开抖音绑定流程'); }
       catch (err) { showToast(err.message, 'err'); }
       finally { btn.disabled = false; }
     });

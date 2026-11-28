@@ -60,7 +60,7 @@ function readCordisBizhiEnv() {
       const end = raw.indexOf('# <<< bizhi-companion-mcp-end <<<');
       if (start < 0 || end <= start) continue;
       const slice = raw.slice(start, end);
-      for (const key of ['BIZHI_DATA_DIR', 'BIZHI_SETTINGS_FILE', 'BIZHI_PERSONA_FILE', 'BIZHI_MOM_LETTER_FILE', 'BIZHI_ASSETS_ROOT', 'PORT']) {
+      for (const key of ['BIZHI_DATA_DIR', 'BIZHI_SETTINGS_FILE', 'BIZHI_PERSONA_FILE', 'BIZHI_MOM_LETTER_FILE', 'BIZHI_ASSETS_ROOT', 'BIZHI_QQ_PROVIDER', 'PORT']) {
         const m = slice.match(new RegExp(`^\\s*${key}:\\s*(".*?"|\\S+)`, 'm'));
         if (!m) continue;
         let v = m[1].trim();
@@ -96,7 +96,42 @@ function resolveBizhiPaths() {
   const rawPort = Number(getVar('BIZHI_MCP_PORT') || getVar('PORT') || 7788);
   const port = Number.isInteger(rawPort) && rawPort > 0 && rawPort <= 65535 ? rawPort : 7788;
 
-  return { dataDir, settingsFile, personaFile, momLetterFile, defaultSettingsFile, port, envKey: getVar('DEEPSEEK_API_KEY') };
+  const rawAssets = getVar('BIZHI_ASSETS_ROOT');
+  const assetsRoot = rawAssets
+    ? path.resolve(rawAssets)
+    : ((!process.env.NODE_TEST_CONTEXT && fs.existsSync(path.join(PLUGIN_ROOT, '..', 'snowluma', 'index.mjs')))
+        ? path.resolve(PLUGIN_ROOT, '..')
+        : PLUGIN_ROOT);
+  const qqProvider = (getVar('BIZHI_QQ_PROVIDER') || 'snowluma').toLowerCase() === 'napcat' ? 'napcat' : 'snowluma';
+
+  return { dataDir, settingsFile, personaFile, momLetterFile, defaultSettingsFile, assetsRoot, qqProvider, port, envKey: getVar('DEEPSEEK_API_KEY') };
+}
+
+function resolveProviderInfo(paths) {
+  const snow = paths.qqProvider === 'snowluma';
+  const localDir = path.join(PLUGIN_ROOT, paths.qqProvider);
+  const extDir = path.join(paths.assetsRoot || PLUGIN_ROOT, paths.qqProvider);
+  const dir = fs.existsSync(path.join(localDir, snow ? 'index.mjs' : 'napcat.mjs')) ? localDir : extDir;
+  let webuiPort = snow ? 5099 : 6099;
+  if (snow) {
+    try {
+      const val = JSON.parse(fs.readFileSync(path.join(dir, 'config', 'runtime.json'), 'utf8')).webuiPort;
+      if (Number.isInteger(val) && val > 0 && val <= 65535) webuiPort = val;
+    } catch { /* ignore */ }
+  }
+  return {
+    id: paths.qqProvider,
+    name: snow ? 'SnowLuma' : 'NapCat',
+    webUiUrl: `http://127.0.0.1:${webuiPort}/`,
+    processesUrl: snow ? `http://127.0.0.1:${webuiPort}/processes` : null,
+    dir,
+    installed: fs.existsSync(path.join(dir, snow ? 'index.mjs' : 'napcat.mjs')),
+    wsUrl: `ws://127.0.0.1:${paths.port}${snow ? '/onebot/snowluma' : '/onebot'}`,
+    consoleUrl: `http://127.0.0.1:${paths.port}/`,
+    loginHint: snow
+      ? '在桌面 QQ 扫码登录机器人小号，再打开 SnowLuma 进程注入页手动接入该进程（不要启用自动注入）。'
+      : '使用手机 QQ 扫描二维码登录机器人小号。',
+  };
 }
 
 function loadLocalSnapshot(paths) {
@@ -121,6 +156,12 @@ function saveLocalConfig(paths, { patch, persona, momLetter } = {}) {
     const next = deepMerge(current, fixedPatch);
     fs.mkdirSync(path.dirname(paths.settingsFile), { recursive: true });
     writeJsonAtomic(paths.settingsFile, next);
+    if (fixedPatch?.qq && Object.hasOwn(fixedPatch.qq, 'botAccount')) {
+      try {
+        fs.mkdirSync(paths.dataDir, { recursive: true });
+        fs.writeFileSync(path.join(paths.dataDir, 'qq-account.txt'), String(next.qq?.botAccount || '').trim(), 'utf8');
+      } catch { /* ignore */ }
+    }
     settings = maskSettingsKey(next);
   }
   if (typeof persona === 'string') {
@@ -291,6 +332,7 @@ export function apply(root, config = {}) {
         let inboxData = null;
         let selfNotes = null;
         let momLetterData = null;
+        let qqSetupData = null;
 
         try {
           const health = await fetchDaemonJson(baseUrl, '/api/health', { timeoutMs: 1200 });
@@ -300,25 +342,32 @@ export function apply(root, config = {}) {
         }
 
         if (daemonOnline) {
-          const [st, cfg, inbox, notes, mom] = await Promise.all([
+          const [st, cfg, inbox, notes, mom, qqSetup] = await Promise.all([
             fetchDaemonJson(baseUrl, '/api/status').catch(() => ({ ok: false })),
             fetchDaemonJson(baseUrl, '/api/settings').catch(() => ({ ok: false })),
             fetchDaemonJson(baseUrl, '/api/agent/inbox').catch(() => ({ ok: false })),
             fetchDaemonJson(baseUrl, '/api/self-notes?versions=1').catch(() => ({ ok: false })),
             fetchDaemonJson(baseUrl, '/api/mom-letter').catch(() => ({ ok: false })),
+            fetchDaemonJson(baseUrl, '/api/qq/setup').catch(() => ({ ok: false })),
           ]);
           if (st.ok) statusData = st.data;
           if (cfg.ok && cfg.data?.settings) daemonSettings = cfg.data;
           if (inbox.ok) inboxData = inbox.data;
           if (notes.ok) selfNotes = notes.data;
           if (mom.ok) momLetterData = mom.data?.content ?? '';
+          if (qqSetup.ok) qqSetupData = qqSetup.data;
         }
+
+        const provider = qqSetupData?.provider || resolveProviderInfo(paths);
 
         sendJson(res, 200, {
           ok: true,
           daemonOnline,
           port: paths.port,
-          paths: { settingsFile: paths.settingsFile, dataDir: paths.dataDir },
+          consoleUrl: `http://127.0.0.1:${paths.port}/`,
+          provider,
+          qqSetup: qqSetupData,
+          paths: { settingsFile: paths.settingsFile, dataDir: paths.dataDir, assetsRoot: paths.assetsRoot },
           status: statusData,
           settings: daemonSettings?.settings || local.settings,
           revision: daemonSettings?.revision || '',
@@ -406,7 +455,16 @@ export function apply(root, config = {}) {
             daily: { p: '/api/daily', m: 'POST', b: {} },
             weekly: { p: '/api/weekly', m: 'POST', b: {} },
             dream: { p: '/api/dream', m: 'POST', b: {} },
+            compact: { p: '/api/compact', m: 'POST', b: {} },
+            handover: { p: '/api/handover', m: 'POST', b: {} },
             model_test: { p: '/api/model/test', m: 'POST', b: {} },
+            qq_start: { p: '/api/qq/qr/restart', m: 'POST', b: {} },
+            qq_stop: { p: '/api/qq/stop', m: 'POST', b: {} },
+            qq_test: { p: '/api/qq/test', m: 'POST', b: {} },
+            qzone_import: { p: '/api/qzone/import-napcat', m: 'POST', b: {} },
+            xhs_login: { p: '/api/xhs/login', m: 'POST', b: {} },
+            x_login: { p: '/api/x/login', m: 'POST', b: {} },
+            douyin_connect: { p: '/api/douyin/connect', m: 'POST', b: { login: true } },
             chat: { p: '/api/chat', m: 'POST', b: { text: String(body.text || ''), images: [] }, t: 120000 },
             inbox: { p: '/api/agent/inbox', m: 'GET' },
           };
