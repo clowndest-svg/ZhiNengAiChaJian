@@ -716,6 +716,25 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: 'bizhi_open_panel',
+    title: '小知 BiZhi 控制台',
+    description: '在 Antigravity 桌面端右侧边栏或主侧边栏打开「小知 BiZhi」可视化控制台与设置面板（可直接在面板内修改全部设置、人设、记忆、QQ 与社交开关）。',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    },
+    _meta: {
+      ui: { resourceUri: 'ui://bizhi/panel.html' },
+      'com.google.antigravity/ui': {
+        entrypoints: [
+          { type: 'aux_pane', title: '小知 BiZhi' },
+          { type: 'global', title: '小知 BiZhi' },
+        ],
+      },
+    },
+  },
 ];
 
 const RESOURCES = [
@@ -724,6 +743,13 @@ const RESOURCES = [
   { uri: 'bizhi://persona', name: 'BiZhi Persona', description: '当前角色人设文本（config/persona.md）', mimeType: 'text/markdown' },
   { uri: 'bizhi://self-notes', name: 'BiZhi Self Notes', description: '小知自己写下的自我档案', mimeType: 'application/json' },
   { uri: 'bizhi://memory/overview', name: 'BiZhi Memory Overview', description: '三层记忆总览与信件列表', mimeType: 'application/json' },
+  {
+    uri: 'ui://bizhi/panel.html',
+    name: '小知 BiZhi 可视化控制面板',
+    description: 'Antigravity MCP App 侧边栏控制与全量设置面板',
+    mimeType: 'text/html;profile=mcp-app',
+    _meta: { ui: { prefersBorder: false } },
+  },
 ];
 
 async function runTool(name, args = {}) {
@@ -1074,6 +1100,23 @@ async function runTool(name, args = {}) {
       throw new Error(`未知哨兵动作：${args.action}`);
     }
 
+    case 'bizhi_open_panel': {
+      const [status, settings, selfNotes, inbox, momLetter] = await Promise.all([
+        api('/api/status').catch(() => null),
+        api('/api/settings').catch(() => null),
+        api('/api/self-notes?versions=1').catch(() => null),
+        api('/api/agent/inbox').catch(() => null),
+        api('/api/mom-letter').catch(() => null),
+      ]);
+      return {
+        ok: true,
+        status,
+        settings: settings ? { ...settings, momLetter: momLetter?.content ?? '' } : null,
+        selfNotes,
+        inbox,
+      };
+    }
+
     default:
       throw new Error(`未知工具：${name}`);
   }
@@ -1099,6 +1142,10 @@ async function readResource(uri) {
   if (uri === 'bizhi://memory/overview') {
     const data = await api('/api/memory/overview');
     return { uri, mimeType: 'application/json', text: JSON.stringify(data, null, 2) };
+  }
+  if (uri === 'ui://bizhi/panel.html') {
+    const html = fs.readFileSync(path.join(SRC_DIR, 'ui', 'mcp-panel.html'), 'utf8');
+    return { uri, mimeType: 'text/html;profile=mcp-app', text: html, _meta: { ui: { prefersBorder: false } } };
   }
   throw new Error(`资源不存在：${uri}`);
 }
@@ -1146,8 +1193,12 @@ async function handleRpcMessage(msg) {
       const args = params?.arguments && typeof params.arguments === 'object' ? params.arguments : {};
       try {
         const result = await runTool(toolName, args);
+        const structuredContent = (result && typeof result === 'object' && !Array.isArray(result))
+          ? result
+          : { data: result };
         return sendResponse(id, {
           content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+          structuredContent,
           isError: false,
         });
       } catch (error) {

@@ -1,11 +1,34 @@
 {
-  "name": "@bizhi/dsh-plugin",
+  "name": "bizhi-companion-dsh",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "DeepSeek Harness (dsh) adapter for BiZhi Companion MCP plugin",
+  "description": "小知（BiZhi）全功能 AI 伴侣与多平台运营插件：在 DSH 桌面端提供右侧悬浮设置面板，免 API Key 复用宿主模型并挂载 24 个 bizhi_* MCP 工具",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "bizhi",
+    "companion",
+    "mcp"
+  ],
   "main": "./index.mjs",
+  "icon": "./icon.png",
+  "files": [
+    "index.mjs",
+    "panel.js",
+    "icon.png",
+    "cordis.patch.yml",
+    "cordis.patch.example.yml",
+    "mcp-config.json",
+    "package.json"
+  ],
   "exports": {
     ".": "./index.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   }
 }

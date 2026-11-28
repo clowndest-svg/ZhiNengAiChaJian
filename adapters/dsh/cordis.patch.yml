@@ -1,0 +1,4 @@
+# DeepSeek Harness (dsh) 标准插件包挂载声明
+- insert:
+    - id: bizhi-companion-dsh
+      name: bizhi-companion-dsh

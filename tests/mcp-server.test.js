@@ -110,12 +110,26 @@ test('MCP Server 完整闭环：托管守护进程、23 个工具、Agent 内全
     client.notify('notifications/initialized', {});
 
     const list = await client.call('tools/list');
-    assert.ok(list.tools.length >= 23, `工具数量不足: ${list.tools.length}`);
+    assert.ok(list.tools.length >= 24, `工具数量不足: ${list.tools.length}`);
     assert.ok(list.tools.some((t) => t.name === 'bizhi_settings_update'));
     assert.ok(list.tools.some((t) => t.name === 'bizhi_qq_agent_inbox'));
+    const panelTool = list.tools.find((t) => t.name === 'bizhi_open_panel');
+    assert.ok(panelTool, '缺少 Antigravity MCP App 入口工具 bizhi_open_panel');
+    assert.equal(panelTool._meta?.ui?.resourceUri, 'ui://bizhi/panel.html');
+    assert.ok(panelTool._meta?.['com.google.antigravity/ui']?.entrypoints?.some((e) => e.type === 'aux_pane'));
 
     const resList = await client.call('resources/list');
     assert.ok(resList.resources.some((r) => r.uri === 'bizhi://status'));
+    const uiResMeta = resList.resources.find((r) => r.uri === 'ui://bizhi/panel.html');
+    assert.equal(uiResMeta?.mimeType, 'text/html;profile=mcp-app');
+
+    const uiRes = await client.call('resources/read', { uri: 'ui://bizhi/panel.html' });
+    assert.match(uiRes.contents[0].text, /ui\/initialize/);
+
+    const panelCall = await client.call('tools/call', { name: 'bizhi_open_panel', arguments: {} });
+    assert.equal(panelCall.isError, false);
+    assert.equal(panelCall.structuredContent?.ok, true);
+    assert.equal(panelCall.structuredContent?.status?.app?.name, '小知');
 
     const callTool = async (name, args = {}) => {
       const res = await client.call('tools/call', { name, arguments: args });

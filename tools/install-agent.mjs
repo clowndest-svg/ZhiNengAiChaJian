@@ -265,6 +265,58 @@ function installJsonFile(file, opts) {
   return file;
 }
 
+function linkDirSafe(targetDir, linkPath, { platform = process.platform, dryRun = false } = {}) {
+  if (dryRun) return;
+  fs.mkdirSync(path.dirname(linkPath), { recursive: true });
+  try {
+    const stat = fs.lstatSync(linkPath);
+    if (stat.isSymbolicLink() || stat.isDirectory() || stat.isFile()) {
+      fs.rmSync(linkPath, { recursive: true, force: true });
+    }
+  } catch {
+    // not exists
+  }
+  fs.symlinkSync(targetDir, linkPath, platform === 'win32' ? 'junction' : 'dir');
+}
+
+function unlinkDirSafe(linkPath, { dryRun = false } = {}) {
+  if (dryRun) return;
+  try {
+    fs.rmSync(linkPath, { recursive: true, force: true });
+  } catch {
+    // ignore
+  }
+}
+
+export function upsertDshProfilePackage(existing = {}, { profile = 'desktop', adapterDir = '' } = {}) {
+  const pkg = existing && typeof existing === 'object' && !Array.isArray(existing) ? structuredClone(existing) : {};
+  if (!pkg.name) pkg.name = `dsh-profile-${profile}`;
+  if (pkg.private === undefined) pkg.private = true;
+  if (!pkg.dependencies || typeof pkg.dependencies !== 'object' || Array.isArray(pkg.dependencies)) {
+    pkg.dependencies = {};
+  }
+  const linkSpec = `link:${path.resolve(adapterDir).replace(/\\/g, '/')}`;
+  pkg.dependencies['bizhi-companion-dsh'] = linkSpec;
+
+  if (!pkg.dsh || typeof pkg.dsh !== 'object') pkg.dsh = {};
+  if (!pkg.dsh.profile || typeof pkg.dsh.profile !== 'object') pkg.dsh.profile = {};
+  const bundles = Array.isArray(pkg.dsh.profile.bundles) ? [...pkg.dsh.profile.bundles] : [];
+  if (!bundles.includes('bizhi-companion-dsh')) bundles.push('bizhi-companion-dsh');
+  pkg.dsh.profile.bundles = bundles;
+  return pkg;
+}
+
+export function removeDshProfilePackage(existing = {}) {
+  const pkg = existing && typeof existing === 'object' && !Array.isArray(existing) ? structuredClone(existing) : {};
+  if (pkg.dependencies && typeof pkg.dependencies === 'object') {
+    delete pkg.dependencies['bizhi-companion-dsh'];
+  }
+  if (Array.isArray(pkg.dsh?.profile?.bundles)) {
+    pkg.dsh.profile.bundles = pkg.dsh.profile.bundles.filter((b) => b !== 'bizhi-companion-dsh');
+  }
+  return pkg;
+}
+
 function syncSkillFile(pluginRoot, skillsDir, { uninstall = false, dryRun = false } = {}) {
   const srcSkill = path.join(pluginRoot, 'skills', 'bizhi-companion', 'SKILL.md');
   const destDir = path.join(skillsDir, 'bizhi-companion');
@@ -347,33 +399,52 @@ export function installAgentTargets({
 
     if (target === 'dsh') {
       const profiles = resolveDshProfiles({ dshHome, dshProfile });
+      const dshAdapterDir = path.join(pluginRoot, 'adapters', 'dsh');
       const files = [];
       for (const profile of profiles) {
-        const patchFile = path.join(dshHome, 'profiles', profile, 'cordis.patch.yml');
-        const hadFile = fs.existsSync(patchFile);
-        if (uninstall && !hadFile) {
+        const profileDir = path.join(dshHome, 'profiles', profile);
+        const patchFile = path.join(profileDir, 'cordis.patch.yml');
+        const pkgFile = path.join(profileDir, 'package.json');
+        const moduleLink = path.join(profileDir, 'node_modules', 'bizhi-companion-dsh');
+
+        if (uninstall) {
+          if (fs.existsSync(patchFile)) {
+            const before = fs.readFileSync(patchFile, 'utf8');
+            const cleaned = removeDshCordisPatch(before);
+            writeTextSafe(patchFile, cleaned ? `${cleaned}\n` : '[]\n', { dryRun });
+          }
+          if (fs.existsSync(pkgFile)) {
+            const beforePkg = readJsonSafe(pkgFile);
+            const nextPkg = removeDshProfilePackage(beforePkg);
+            writeTextSafe(pkgFile, JSON.stringify(nextPkg, null, 2) + '\n', { dryRun });
+          }
+          unlinkDirSafe(moduleLink, { dryRun });
           files.push(patchFile);
           continue;
         }
-        const before = hadFile ? fs.readFileSync(patchFile, 'utf8') : '';
-        const cleaned = removeDshCordisPatch(before);
-        const next = uninstall
-          ? (cleaned ? `${cleaned}\n` : '[]\n')
-          : upsertDshCordisPatch(before, {
-            command: nodeExe,
-            args: [mcpEntry],
-            env: { ...env, BIZHI_AGENT_CLI: 'dsh' },
-          });
-        writeTextSafe(patchFile, next, { dryRun });
-        files.push(patchFile);
+
+        const beforePatch = fs.existsSync(patchFile) ? fs.readFileSync(patchFile, 'utf8') : '';
+        const nextPatch = upsertDshCordisPatch(beforePatch, {
+          command: nodeExe,
+          args: [mcpEntry],
+          env: { ...env, BIZHI_AGENT_CLI: 'dsh' },
+        });
+        writeTextSafe(patchFile, nextPatch, { dryRun });
+
+        const beforePkg = readJsonSafe(pkgFile);
+        const nextPkg = upsertDshProfilePackage(beforePkg, { profile, adapterDir: dshAdapterDir });
+        writeTextSafe(pkgFile, JSON.stringify(nextPkg, null, 2) + '\n', { dryRun });
+        linkDirSafe(dshAdapterDir, moduleLink, { platform, dryRun });
+        files.push(patchFile, pkgFile);
       }
       results.push({
         target,
         ok: true,
+        ...(dryRun ? { dryRun: true } : {}),
         profiles,
         file: files[0],
         files,
-        action: uninstall ? 'removed' : 'configured',
+        action: uninstall ? (dryRun ? 'would-remove' : 'removed') : (dryRun ? 'would-configure' : 'configured'),
       });
       continue;
     }

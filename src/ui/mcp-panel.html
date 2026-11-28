@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小知 BiZhi 控制台</title>
+<style>
+  :root {
+    --bg: var(--color-background-primary, #131418);
+    --bg2: var(--color-background-secondary, #1c1e24);
+    --bg3: var(--color-background-tertiary, #252832);
+    --fg: var(--color-text-primary, #eceef2);
+    --fg2: var(--color-text-secondary, #9aa3b2);
+    --border: var(--color-border-primary, rgba(255, 255, 255, 0.1));
+    --accent: #6c8cff;
+    --accent-soft: rgba(108, 140, 255, 0.16);
+    --ok: #38c982;
+    --warn: #f0b443;
+    --danger: #f06565;
+    --font: var(--font-sans, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+  }
+  :root[data-theme="light"] {
+    --bg: var(--color-background-primary, #f7f8fb);
+    --bg2: var(--color-background-secondary, #ffffff);
+    --bg3: var(--color-background-tertiary, #eef1f7);
+    --fg: var(--color-text-primary, #181b20);
+    --fg2: var(--color-text-secondary, #5c6676);
+    --border: var(--color-border-primary, rgba(16, 24, 40, 0.12));
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 12px;
+    gap: 10px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; flex: none;
+    background: var(--ok);
+    box-shadow: 0 0 0 3px rgba(56, 201, 130, 0.18);
+  }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(240, 180, 67, 0.18); }
+  .title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 11px; color: var(--fg2); }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .tab {
+    border: 0;
+    background: transparent;
+    color: var(--fg2);
+    padding: 7px 6px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+  }
+  .tab.active { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
+  .pane { display: none; flex-direction: column; gap: 10px; }
+  .pane.active { display: flex; }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .card h3 {
+    margin: 0 0 10px 0;
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stat {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .stat-k { font-size: 11px; color: var(--fg2); }
+  .stat-v { font-size: 14px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  button.btn {
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--fg);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button.btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 9px;
+  }
+  label.field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--fg2);
+  }
+  label.field.check {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg3);
+    padding: 7px 9px;
+    border-radius: 8px;
+    color: var(--fg);
+  }
+  input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    width: 100%;
+    background: var(--bg3);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .toast {
+    position: sticky;
+    bottom: 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 12px;
+    display: none;
+  }
+  .toast.show { display: block; }
+  .toast.ok { border-color: var(--ok); color: var(--ok); }
+  .toast.err { border-color: var(--danger); color: var(--danger); }
+  .msg-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
+  .msg { background: var(--bg3); padding: 8px 10px; border-radius: 8px; }
+  .msg-role { font-size: 11px; color: var(--fg2); margin-bottom: 2px; }
+  .muted { color: var(--fg2); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div class="brand">
+      <span id="dot" class="dot"></span>
+      <div>
+        <div class="title" id="brandTitle">小知 BiZhi · 控制面板</div>
+        <div class="sub" id="brandSub">正在连接 MCP 宿主…</div>
+      </div>
+    </div>
+    <button class="btn" id="btnRefresh">刷新</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="overview">总览</button>
+    <button class="tab" data-tab="settings">全部设置</button>
+    <button class="tab" data-tab="persona">人设/档案</button>
+    <button class="tab" data-tab="chat">对话/收件箱</button>
+  </div>
+
+  <section id="pane-overview" class="pane active">
+    <div class="card">
+      <h3>运行状态</h3>
+      <div class="stats" id="overviewStats"></div>
+    </div>
+    <div class="card">
+      <h3>伴侣动作 & 服务控制</h3>
+      <div class="btn-row">
+        <button class="btn primary" data-action="proactive">主动找我一句</button>
+        <button class="btn" data-action="daily">写今日日记</button>
+        <button class="btn" data-action="dream">睡前做梦</button>
+        <button class="btn" data-action="weekly">生成周记</button>
+        <button class="btn" data-ctrl="model_test">测试模型通道</button>
+        <button class="btn" data-ctrl="restart">重启守护进程</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pane-settings" class="pane">
+    <div class="card">
+      <h3>① 伴侣身份 & 模型路由（免 API Key 优先）</h3>
+      <div class="field-grid">
+        <label class="field">伴侣名称<input type="text" data-path="companion.name" /></label>
+        <label class="field">希望怎么称呼你<input type="text" data-path="companion.userName" placeholder="如：学长 / 主人" /></label>
+        <label class="field">日常亲密昵称<input type="text" data-path="companion.nickname" /></label>
+        <label class="field">一句简介<input type="text" data-path="companion.intro" /></label>
+        <label class="field">模型后端策略
+          <select data-path="model.backend">
+            <option value="auto">auto（Sampling → CLI → API）</option>
+            <option value="mcp-sampling">mcp-sampling（仅宿主采样）</option>
+            <option value="agent-cli">agent-cli（本地 Agent CLI）</option>
+            <option value="api">api（OpenAI 兼容接口）</option>
+          </select>
+        </label>
+        <label class="field">首选 Agent CLI
+          <select data-path="model.agentCli">
+            <option value="auto">auto（自动探测）</option>
+            <option value="agy">Antigravity (agy)</option>
+            <option value="dsh">DeepSeek Harness (dsh)</option>
+            <option value="claude">Claude Code</option>
+            <option value="codex">Codex</option>
+            <option value="custom">自定义命令</option>
+          </select>
+        </label>
+        <label class="field">自定义 CLI 模板<input type="text" data-path="model.agentCliCommand" placeholder="agentCli=custom 时填写" /></label>
+        <label class="field">CLI 超时（秒）<input type="number" min="15" max="300" data-path="model.agentCliTimeoutSeconds" /></label>
+        <label class="field">API 模型名（兜底用）<input type="text" data-path="model.name" /></label>
+        <label class="field">API Base URL<input type="text" data-path="model.apiBase" placeholder="留空默认 DeepSeek" /></label>
+        <label class="field">API Key（可选，不填也能用）<input type="password" data-path="model.apiKey" placeholder="留空保留原值" /></label>
+        <label class="field">聊天温度<input type="number" step="0.05" min="0.1" max="1.5" data-path="model.temperature" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>② QQ 通道 & QQ 远程控制 Agent</h3>
+      <div class="field-grid">
+        <label class="field check"><span>启用 OneBot QQ 通道</span><input type="checkbox" data-path="qq.enabled" /></label>
+        <label class="field check"><span>白名单首人自动绑为主人</span><input type="checkbox" data-path="qq.autoBindWhitelist" /></label>
+        <label class="field check"><span>群聊仅 @ 时回复</span><input type="checkbox" data-path="qq.groupAtOnly" /></label>
+        <label class="field check"><span>主动发送表情包</span><input type="checkbox" data-path="qq.sendStickers" /></label>
+        <label class="field check"><span>没回消息时自然补一句</span><input type="checkbox" data-path="qq.selfFollowUp" /></label>
+        <label class="field check"><span>Windows 断线气泡提醒</span><input type="checkbox" data-path="qq.desktopNotify" /></label>
+        <label class="field">机器人小号 QQ<input type="text" data-path="qq.botAccount" placeholder="5~12 位数字" /></label>
+        <label class="field">主人私聊白名单（逗号分隔）<input type="text" data-path="qq.whitelist" data-type="csv" /></label>
+        <label class="field">群聊白名单（逗号分隔）<input type="text" data-path="qq.groupWhitelist" data-type="csv" /></label>
+        <label class="field">QQ 远程控 Agent 模式
+          <select data-path="qq.agentBridgeMode">
+            <option value="command">command（直连执行回传）</option>
+            <option value="auto">auto（直连失败进收件箱）</option>
+            <option value="inbox">inbox（全部进收件箱）</option>
+            <option value="off">off（关闭）</option>
+          </select>
+        </label>
+        <label class="field">QQ 控 Agent 指令前缀<input type="text" data-path="qq.agentBridgePrefix" /></label>
+        <label class="field">每小时回复上限<input type="number" min="1" max="500" data-path="qq.maxRepliesPerHour" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>③ 三层记忆、主动陪伴与拟人语音</h3>
+      <div class="field-grid">
+        <label class="field">短期未压缩轮数<input type="number" min="6" max="80" data-path="memory.shortTurns" /></label>
+        <label class="field">每次召回记忆条数<input type="number" min="1" max="30" data-path="memory.retrieveCount" /></label>
+        <label class="field">增量压缩 Token 阈值<input type="number" min="4000" max="60000" data-path="memory.compactTokens" /></label>
+        <label class="field">交接信 Token 阈值<input type="number" min="8000" max="120000" data-path="memory.handoverTokens" /></label>
+        <label class="field check"><span>主动找你聊天</span><input type="checkbox" data-path="proactive.enabled" /></label>
+        <label class="field check"><span>睡前做梦反思</span><input type="checkbox" data-path="proactive.dreamEnabled" /></label>
+        <label class="field">免打扰开始<input type="text" data-path="proactive.quietStart" /></label>
+        <label class="field">免打扰结束<input type="text" data-path="proactive.quietEnd" /></label>
+        <label class="field check"><span>启用 5 维神经递质情绪</span><input type="checkbox" data-path="presence.neuroEnabled" /></label>
+        <label class="field check"><span>启用拟人遗忘曲线</span><input type="checkbox" data-path="presence.forgettingCurve" /></label>
+        <label class="field check"><span>启用五感记忆</span><input type="checkbox" data-path="presence.sensesEnabled" /></label>
+        <label class="field check"><span>启用语音合成 (TTS)</span><input type="checkbox" data-path="tts.enabled" /></label>
+        <label class="field">TTS 音色<input type="text" data-path="tts.voice" /></label>
+        <label class="field check"><span>启用 RVC 变声</span><input type="checkbox" data-path="tts.rvc.enabled" /></label>
+        <label class="field">RVC 音色模型名<input type="text" data-path="tts.rvc.model" /></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>④ 社交运营、搜索与安全限额</h3>
+      <div class="field-grid">
+        <label class="field check"><span>启用社交平台运营</span><input type="checkbox" data-path="social.enabled" /></label>
+        <label class="field">社交活跃时段开始<input type="text" data-path="social.activeStart" /></label>
+        <label class="field">社交活跃时段结束<input type="text" data-path="social.activeEnd" /></label>
+        <label class="field check"><span>QQ 空间自动回复</span><input type="checkbox" data-path="social.qzoneAutoReply" /></label>
+        <label class="field check"><span>启用小红书自动化</span><input type="checkbox" data-path="social.xhsEnabled" /></label>
+        <label class="field check"><span>小红书自动逛帖</span><input type="checkbox" data-path="social.xhsAutoBrowse" /></label>
+        <label class="field">小红书搜索关键词<input type="text" data-path="social.xhsSearchKeywords" /></label>
+        <label class="field check"><span>启用 X（推特）自动化</span><input type="checkbox" data-path="social.xEnabled" /></label>
+        <label class="field check"><span>X 只读模式</span><input type="checkbox" data-path="social.xReadOnly" /></label>
+        <label class="field check"><span>启用抖音视频音轨理解</span><input type="checkbox" data-path="social.douyinAudioEnabled" /></label>
+        <label class="field check"><span>启用联网搜索</span><input type="checkbox" data-path="search.enabled" /></label>
+        <label class="field">搜索引擎
+          <select data-path="search.provider">
+            <option value="deepseek">deepseek</option>
+            <option value="scrape">scrape（免费抓取）</option>
+          </select>
+        </label>
+        <label class="field check"><span>允许聊天调用主人工具</span><input type="checkbox" data-path="ownerTools.enabled" /></label>
+        <label class="field check"><span>允许 Windows 桌面操控</span><input type="checkbox" data-path="ownerTools.desktop" /></label>
+        <label class="field">每日费用熔断上限 (元)<input type="number" step="0.1" min="0" max="100" data-path="cost.maxDailyCostCny" /></label>
+      </div>
+      <div class="btn-row" style="margin-top: 12px;">
+        <button class="btn primary" id="btnSaveSettings">保存全部设置</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pane-persona" class="pane">
+    <div class="card">
+      <h3>角色人设（persona.md）<button class="btn primary" id="btnSavePersona">保存人设</button></h3>
+      <textarea id="personaInput" rows="10"></textarea>
+    </div>
+    <div class="card">
+      <h3>交心信（mom-letter.md）<button class="btn primary" id="btnSaveMom">保存交心信</button></h3>
+      <textarea id="momInput" rows="6"></textarea>
+    </div>
+    <div class="card">
+      <h3>小知自我档案（由她在反思中自己写下）</h3>
+      <pre id="selfNotesBox" class="muted" style="white-space: pre-wrap; margin: 0;">暂无记录</pre>
+    </div>
+  </section>
+
+  <section id="pane-chat" class="pane">
+    <div class="card">
+      <h3>与小知直接对话</h3>
+      <div class="msg-list" id="chatLog"><div class="muted">发送一句试试看吧～</div></div>
+      <div style="display: flex; gap: 8px; margin-top: 8px;">
+        <input type="text" id="chatInput" placeholder="跟小知说点什么…" />
+        <button class="btn primary" id="btnSendChat">发送</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>QQ 远程控 Agent 收件箱（/agent）<button class="btn" id="btnReloadInbox">刷新</button></h3>
+      <div id="inboxList" class="msg-list"><div class="muted">暂无待处理任务</div></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast"></div>
+</div>
+
+<script>
+(() => {
+  const inIframe = window.parent && window.parent !== window;
+  let nextId = 1;
+  const pending = new Map();
+  let inFlight = 0;
+  const queue = [];
+
+  function showToast(text, kind = 'ok') {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.className = 'toast show ' + kind;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.className = 'toast'; }, 3500);
+  }
+
+  function applyHostContext(ctx) {
+    if (!ctx || typeof ctx !== 'object') return;
+    if (ctx.theme === 'light' || ctx.theme === 'dark') {
+      document.documentElement.dataset.theme = ctx.theme;
+    }
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === 'object') {
+      for (const [k, v] of Object.entries(vars)) {
+        if (typeof k === 'string' && k.startsWith('--') && v != null) {
+          document.documentElement.style.setProperty(k, String(v));
+        }
+      }
+    }
+  }
+
+  function postRpc(payload) {
+    if (inIframe) window.parent.postMessage(payload, '*');
+  }
+
+  function rawRequest(method, params, timeoutMs = 45000) {
+    if (!inIframe) return Promise.reject(new Error('当前不在 MCP App 宿主中'));
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error('请求超时: ' + method));
+      }, timeoutMs);
+      pending.set(id, { resolve, reject, timer });
+      postRpc({ jsonrpc: '2.0', id, method, params });
+    });
+  }
+
+  function pumpQueue() {
+    while (inFlight < 2 && queue.length) {
+      const job = queue.shift();
+      inFlight += 1;
+      rawRequest('tools/call', { name: job.name, arguments: job.args || {} })
+        .then((res) => {
+          if (res && res.isError) {
+            const msg = (res.content && res.content[0] && res.content[0].text) || '调用失败';
+            job.reject(new Error(msg));
+            return;
+          }
+          if (res && res.structuredContent) {
+            job.resolve(res.structuredContent);
+            return;
+          }
+          const txt = res && res.content && res.content[0] && res.content[0].text;
+          try { job.resolve(txt ? JSON.parse(txt) : {}); }
+          catch { job.resolve({ text: txt || '' }); }
+        })
+        .catch(job.reject)
+        .finally(() => {
+          inFlight -= 1;
+          pumpQueue();
+        });
+    }
+  }
+
+  function callTool(name, args = {}) {
+    return new Promise((resolve, reject) => {
+      queue.push({ name, args, resolve, reject });
+      pumpQueue();
+    });
+  }
+
+  function getByPath(obj, dotPath) {
+    return dotPath.split('.').reduce((acc, k) => (acc && typeof acc === 'object' ? acc[k] : undefined), obj);
+  }
+
+  function setByPath(obj, dotPath, value) {
+    const keys = dotPath.split('.');
+    let cur = obj;
+    for (let i = 0; i < keys.length - 1; i += 1) {
+      if (!cur[keys[i]] || typeof cur[keys[i]] !== 'object') cur[keys[i]] = {};
+      cur = cur[keys[i]];
+    }
+    cur[keys[keys.length - 1]] = value;
+  }
+
+  function renderStatus(status) {
+    if (!status || typeof status !== 'object') return;
+    const app = status.app || {};
+    const agent = status.agent || {};
+    const qq = status.qq || {};
+    const mem = status.memories || {};
+    const dot = document.getElementById('dot');
+    dot.className = 'dot' + (status.healthAlerts && status.healthAlerts.length ? ' warn' : '');
+    document.getElementById('brandTitle').textContent = (app.name || '小知') + ' BiZhi · 控制面板';
+    document.getElementById('brandSub').textContent =
+      '模型后端: ' + (agent.activeBackend || 'auto') + ' · QQ: ' + (qq.connected ? '在线' : '未连接');
+
+    const rows = [
+      ['当前模型通道', agent.activeBackend || 'auto'],
+      ['QQ 通道', qq.connected ? '已连接' : '未连接'],
+      ['三层记忆数', (mem.total ?? mem.mid ?? 0) + ' 条'],
+      ['当前心情', status.mood?.label || status.mood?.name || '平静'],
+      ['待办惦记', (status.intentions?.length ?? 0) + ' 项'],
+      ['QQ 远程收件箱', (status.agentInbox?.pending ?? 0) + ' 条待处理'],
+    ];
+    document.getElementById('overviewStats').innerHTML = rows
+      .map(([k, v]) => `<div class="stat"><div class="stat-k">${esc(k)}</div><div class="stat-v">${esc(v)}</div></div>`)
+      .join('');
+  }
+
+  function renderSettings(payload) {
+    const settings = payload?.settings || payload || {};
+    for (const el of document.querySelectorAll('[data-path]')) {
+      const p = el.dataset.path;
+      const val = getByPath(settings, p);
+      if (el.type === 'checkbox') {
+        el.checked = Boolean(val);
+      } else if (el.dataset.type === 'csv') {
+        el.value = Array.isArray(val) ? val.join(', ') : (val || '');
+      } else if (el.type === 'password') {
+        el.value = '';
+        el.placeholder = val ? '已配置（' + val + '），留空保持不变' : '留空也可免 Key 运行';
+      } else {
+        el.value = val ?? '';
+      }
+    }
+    if (typeof payload?.persona === 'string') {
+      document.getElementById('personaInput').value = payload.persona;
+    }
+    if (typeof payload?.momLetter === 'string') {
+      document.getElementById('momInput').value = payload.momLetter;
+    }
+  }
+
+  function renderSelfNotes(notes) {
+    const box = document.getElementById('selfNotesBox');
+    if (!notes || (!notes.text && !notes.content)) {
+      box.textContent = '暂无自我档案记录';
+      return;
+    }
+    box.textContent = notes.text || notes.content || '';
+  }
+
+  function renderInbox(inbox) {
+    const list = document.getElementById('inboxList');
+    const tasks = Array.isArray(inbox?.tasks) ? inbox.tasks : [];
+    if (!tasks.length) {
+      list.innerHTML = '<div class="muted">暂无 QQ /agent 远程任务</div>';
+      return;
+    }
+    list.innerHTML = tasks.slice(0, 12).map((t) => `
+      <div class="msg">
+        <div class="msg-role">[${esc(t.status || 'pending')}] 来自 ${esc(t.userId || '主人')} · ${esc(t.createdAt || '')}</div>
+        <div>${esc(t.instruction || t.text || '')}</div>
+      </div>
+    `).join('');
+  }
+
+  function applySnapshot(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.status) renderStatus(data.status);
+    if (data.settings) renderSettings(data.settings);
+    if (data.selfNotes) renderSelfNotes(data.selfNotes);
+    if (data.inbox) renderInbox(data.inbox);
+    if (data.app && data.agent) renderStatus(data);
+  }
+
+  async function reloadAll() {
+    try {
+      const snap = await callTool('bizhi_open_panel', {});
+      applySnapshot(snap);
+      showToast('已同步最新状态与配置');
+    } catch (err) {
+      showToast(err.message || '加载失败', 'err');
+    }
+  }
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  document.querySelectorAll('.tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + btn.dataset.tab));
+    });
+  });
+
+  document.getElementById('btnRefresh').addEventListener('click', reloadAll);
+
+  document.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        await callTool('bizhi_companion_action', { action: btn.dataset.action });
+        showToast('已执行动作: ' + btn.dataset.action);
+        await reloadAll();
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-ctrl]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const res = await callTool('bizhi_service_control', { action: btn.dataset.ctrl });
+        showToast(res.ok === false ? (res.error || '执行异常') : '执行成功');
+      } catch (err) {
+        showToast(err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
+  document.getElementById('btnSaveSettings').addEventListener('click', async () => {
+    const patch = {};
+    for (const el of document.querySelectorAll('[data-path]')) {
+      const p = el.dataset.path;
+      if (el.type === 'checkbox') {
+        setByPath(patch, p, el.checked);
+      } else if (el.dataset.type === 'csv') {
+        const arr = el.value.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean);
+        setByPath(patch, p, arr);
+      } else if (el.type === 'number') {
+        if (el.value !== '') setByPath(patch, p, Number(el.value));
+      } else if (el.type === 'password') {
+        if (el.value.trim()) setByPath(patch, p, el.value.trim());
+      } else {
+        setByPath(patch, p, el.value);
+      }
+    }
+    try {
+      await callTool('bizhi_settings_update', { patch });
+      showToast('全部设置已保存生效');
+      await reloadAll();
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('btnSavePersona').addEventListener('click', async () => {
+    try {
+      await callTool('bizhi_settings_update', { persona: document.getElementById('personaInput').value });
+      showToast('人设已保存');
+    } catch (err) { showToast(err.message, 'err'); }
+  });
+
+  document.getElementById('btnSaveMom').addEventListener('click', async () => {
+    try {
+      await callTool('bizhi_settings_update', { momLetter: document.getElementById('momInput').value });
+      showToast('交心信已保存');
+    } catch (err) { showToast(err.message, 'err'); }
+  });
+
+  document.getElementById('btnSendChat').addEventListener('click', async () => {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    const log = document.getElementById('chatLog');
+    if (log.querySelector('.muted')) log.innerHTML = '';
+    log.insertAdjacentHTML('beforeend', `<div class="msg"><div class="msg-role">你</div><div>${esc(text)}</div></div>`);
+    try {
+      const res = await callTool('bizhi_chat', { text });
+      log.insertAdjacentHTML('beforeend', `<div class="msg"><div class="msg-role">小知</div><div>${esc(res.text || res.reply || JSON.stringify(res))}</div></div>`);
+      log.scrollTop = log.scrollHeight;
+    } catch (err) {
+      showToast(err.message, 'err');
+    }
+  });
+
+  document.getElementById('btnReloadInbox').addEventListener('click', async () => {
+    try {
+      renderInbox(await callTool('bizhi_qq_agent_inbox', { action: 'list' }));
+    } catch (err) { showToast(err.message, 'err'); }
+  });
+
+  window.addEventListener('message', (event) => {
+    const msg = event.data;
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.id !== undefined && pending.has(msg.id)) {
+      const { resolve, reject, timer } = pending.get(msg.id);
+      pending.delete(msg.id);
+      clearTimeout(timer);
+      if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+      else resolve(msg.result);
+      return;
+    }
+    if (msg.method === 'ui/notifications/host-context-changed') {
+      applyHostContext(msg.params);
+    } else if (msg.method === 'ui/notifications/tool-result') {
+      const p = msg.params || {};
+      if (p.structuredContent) applySnapshot(p.structuredContent);
+      else if (p.content && p.content[0] && p.content[0].text) {
+        try { applySnapshot(JSON.parse(p.content[0].text)); } catch {}
+      }
+    }
+  });
+
+  if (inIframe) {
+    rawRequest('ui/initialize', {
+      appInfo: { name: '小知 BiZhi', version: '1.0.0' },
+      appCapabilities: {},
+      protocolVersion: '2026-01-26',
+    }).then((res) => {
+      if (res && res.hostContext) applyHostContext(res.hostContext);
+      postRpc({ jsonrpc: '2.0', method: 'ui/notifications/initialized', params: {} });
+      reloadAll();
+    }).catch(() => {
+      document.getElementById('brandSub').textContent = 'MCP 握手待就绪';
+    });
+  } else {
+    document.getElementById('brandSub').textContent = '请在 Antigravity 桌面端侧边栏中打开';
+  }
+})();
+</script>
+</body>
+</html>

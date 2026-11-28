@@ -118,6 +118,12 @@ test('installAgentTargets 在隔离目录完成 4 大桌面端与 CLI 的安装�
   fs.writeFileSync(path.join(localAppDataDir, 'Claude-3p', 'claude_desktop_config.json'), JSON.stringify({ preferences: { theme: 'dark' } }), 'utf8');
   fs.mkdirSync(path.join(dshHome, 'profiles', 'desktop'), { recursive: true });
   fs.writeFileSync(path.join(dshHome, 'profiles', 'desktop', 'cordis.patch.yml'), '- id: agent-default-model\n  name: "@deepseek-ai/dsh-agent-default-model"\n', 'utf8');
+  fs.writeFileSync(path.join(dshHome, 'profiles', 'desktop', 'package.json'), JSON.stringify({
+    name: 'dsh-profile-desktop',
+    private: true,
+    dependencies: { 'dsh-pet': '0.4.7' },
+    dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', 'dsh-pet'] } },
+  }, null, 2), 'utf8');
 
   const calls = [];
   try {
@@ -162,6 +168,12 @@ test('installAgentTargets 在隔离目录完成 4 大桌面端与 CLI 的安装�
     assert.match(dshPatch, /serverName: bizhi-companion/);
     assert.match(dshPatch, /BIZHI_AGENT_CLI: "dsh"/);
 
+    const dshPkg = JSON.parse(fs.readFileSync(path.join(dshHome, 'profiles', 'desktop', 'package.json'), 'utf8'));
+    assert.equal(dshPkg.dependencies['dsh-pet'], '0.4.7');
+    assert.match(String(dshPkg.dependencies['bizhi-companion-dsh'] || ''), /^link:/);
+    assert.ok(dshPkg.dsh.profile.bundles.includes('bizhi-companion-dsh'));
+    assert.ok(fs.existsSync(path.join(dshHome, 'profiles', 'desktop', 'node_modules', 'bizhi-companion-dsh', 'index.mjs')));
+
     // 无自定义环境时，Antigravity 走完整插件包安装；若 agy 不存在则优雅回退
     const agyCalls = [];
     const agyPluginRes = installAgentTargets({
@@ -204,6 +216,11 @@ test('installAgentTargets 在隔离目录完成 4 大桌面端与 CLI 的安装�
     assert.equal(fs.existsSync(path.join(homeDir, '.codex', 'skills', 'bizhi-companion')), false);
     assert.doesNotMatch(fs.readFileSync(path.join(dshHome, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8'), /bizhi-companion/);
     assert.match(fs.readFileSync(path.join(dshHome, 'profiles', 'desktop', 'cordis.patch.yml'), 'utf8'), /id: agent-default-model/);
+    const dshPkgAfter = JSON.parse(fs.readFileSync(path.join(dshHome, 'profiles', 'desktop', 'package.json'), 'utf8'));
+    assert.equal(dshPkgAfter.dependencies['bizhi-companion-dsh'], undefined);
+    assert.equal(dshPkgAfter.dependencies['dsh-pet'], '0.4.7');
+    assert.equal(dshPkgAfter.dsh.profile.bundles.includes('bizhi-companion-dsh'), false);
+    assert.equal(fs.existsSync(path.join(dshHome, 'profiles', 'desktop', 'node_modules', 'bizhi-companion-dsh')), false);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

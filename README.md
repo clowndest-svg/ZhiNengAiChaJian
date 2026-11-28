@@ -3,7 +3,7 @@
 **把完整的「小知（BiZhi）」AI 伴侣与多平台运营系统打包为一个自包含、零侵入、免 API Key 的多 Agent 插件**：原生适配 **Antigravity（`agy`）**、**Claude Code / Claude Desktop**、**Codex CLI**、**DeepSeek Harness（`dsh`）** 以及任何标准 **MCP（Model Context Protocol）** 宿主 Agent。
 
 - **免 API Key 直接复用宿主 Agent 模型**：默认 `model.backend = "auto"` 按 `MCP Sampling → Agent CLI（agy / claude / codex / dsh）→ 可选 HTTP API` 顺序路由，QQ 聊天、事后反思、日记周记与社交文案全部由当前 Agent 模型驱动，无需单独申请与付费 DeepSeek API。
-- **Agent 内完成全部功能与设置**：通过 23 个 `bizhi_*` MCP 工具与 5 个 `bizhi://*` 资源，在 Agent 对话里即可完成聊天、记忆增改、QQ 绑定与发消息、空间/小红书/X/抖音运营、语音/RVC 选音色、以及全部 12 组设置与人设修改，**无需打开网页控制台**。
+- **Agent 内对话 + 桌面端右侧可视化面板（无需打开网页控制台）**：通过 **24 个 `bizhi_*` MCP 工具**与 **6 个 `bizhi://*`/`ui://*` 资源**，在对话里即可完成全部 12 组设置；同时在 **Antigravity 桌面端（原生 MCP App 右侧边栏 + 左侧入口）** 和 **DeepSeek Harness 桌面端（已安装插件开关 + 右侧 Shadow DOM 设置抽屉）** 提供直接可视化的控制与设置界面。
 - **随 Agent 启停、零干扰设计**：首次调用工具时自动在后台拉起本地 BiZhi 守护进程（或安全挂载已有实例），宿主 Agent 退出时自动优雅关闭守护进程并释放运行锁；仅在用户明确提及 BiZhi/小知/QQ/社交/记忆等需求时触发，绝不干扰 Agent 的日常编码与其它任务。
 - **QQ 远程控制宿主 Agent**：主人在 QQ 私聊发送 `/agent <指令>` 或 `让agent <指令>`，即可直接驱动宿主 Agent 执行任务或进入 `agent_inbox` 收件箱，由 Agent 处理后自动回传结果到 QQ。
 
@@ -92,7 +92,7 @@ flowchart TB
 
 ## 2. 全部功能与 MCP 工具清单
 
-### 2.1 MCP 工具全览（23 个工具）
+### 2.1 MCP 工具全览（24 个工具）
 
 | 工具名 | 核心能力 | 常见操作示例 |
 |---|---|---|
@@ -119,9 +119,11 @@ flowchart TB
 | `bizhi_owner_tasks` | 主人聊天工具任务追踪 | 查看运行中/历史工具任务步骤与回执，或立即取消进行中的任务 |
 | `bizhi_desktop` | 受控 Windows 桌面操作 | 截图、列窗口、聚焦、点击、滚轮、键入、快捷键、打开网页/应用（须在设置开启 `ownerTools.desktop`） |
 | `bizhi_sentinel` | 异机哨兵备份与心跳 | 查看状态、配置本地/SSH 服务器备份模式、手动触发心跳或数据库/记忆 `tar.gz` 备份 |
+| `bizhi_open_panel` | 打开可视化控制面板 | 在 Antigravity 右侧边栏 / 主侧边栏打开「小知 BiZhi」MCP App 可视化设置面板 |
 
-### 2.2 MCP 资源列表（5 个只读资源）
+### 2.2 MCP 资源列表（6 个只读/界面资源）
 
+- `ui://bizhi/panel.html` — Antigravity MCP App 右侧边栏 & 主侧边栏可视化控制界面（`text/html;profile=mcp-app`）
 - `bizhi://status` — 小知完整实时运行状态 JSON
 - `bizhi://settings` — 全部配置（API Key 已脱敏）
 - `bizhi://persona` — 当前角色人设 Markdown（`config/persona.md`）
@@ -236,13 +238,13 @@ node tools/install-agent.mjs --target all --uninstall
 
 ### 4.3 四大桌面端 & CLI 各 Agent 单独配置说明
 
-#### ① Antigravity 桌面端（`agy`）
-1. **方式 A（完整插件包：含技能 `SKILL.md` + 规则 `AGENTS.md` + MCP，推荐全新用户）**：
+#### ① Antigravity 桌面端（`agy`）—— 支持原生右侧边栏可视化面板
+1. **方式 A（完整插件包：含右侧边栏 MCP App 面板 + 技能 `SKILL.md` + 规则 `AGENTS.md` + MCP，推荐全新用户）**：
    ```bash
    agy plugin validate . --strict
    agy plugin install "D:\RuanJian\BiZhi\ChaJian"
    ```
-   > 也可运行 `node tools/install-agent.mjs --target antigravity`（未传自定义环境变量时默认自动调用 `agy plugin install`；若传入 `--reuse-data`/`--port` 需要注入环境变量，则自动切换为 `agy mcp add --env ...` 并同步技能到 `~/.gemini/config/skills/bizhi-companion/SKILL.md`）。
+   > 安装后在 Antigravity 右侧边栏点击 **`+` 号** 或左侧栏即可直接打开 **「小知 BiZhi」可视化控制台**（同款 Claude Studio 右侧栏体验），或对 Agent 说「打开小知控制面板」触发 `bizhi_open_panel`。
 2. **方式 B（复用已有数据或重资产时挂载 MCP + Skill）**：
    ```bash
    node tools/install-agent.mjs --target antigravity --reuse-data "D:\RuanJian\BiZhi\data"
@@ -265,16 +267,20 @@ node tools/install-agent.mjs --target all --uninstall
   1. 幂等写入 `~/.codex/config.toml` 的 `[mcp_servers.bizhi_companion]` 与 `[mcp_servers.bizhi_companion.env]` 段，保留你原有的模型、项目与其它 MCP 配置不被覆盖；
   2. 同步安装技能指引到 `~/.codex/skills/bizhi-companion/SKILL.md`，使 Codex 桌面端新开对话即可原生识别全部 23 个 MCP 工具与设置用法。
 
-#### ④ DeepSeek Harness 桌面端（`dsh` Desktop）& Web 端
-- DeepSeek Harness 桌面端采用 Cordis 架构，profile 位于 `%USERPROFILE%\.dsh\profiles\desktop\`，通过 **`cordis.patch.yml`** 内的 `@deepseek-ai/dsh-mcp-client` 插件挂载 MCP Server。
+#### ④ DeepSeek Harness 桌面端（`dsh` Desktop）& Web 端 —— 「已安装插件」可见 + 右侧设置抽屉
+- 仓库内的 [adapters/dsh](adapters/dsh) 已打包为标准 DSH Bundle 插件（`bizhi-companion-dsh`，带图标与 `cordis.patch.yml`），并采用 **Shadow DOM** + **无阻塞内联安全注入**，即便在 DSH 插件列表中关闭开关也绝不影响 DSH 启动。
 - 运行：
   ```bash
-  # 自动探测本机已有的 desktop / web profile 并写入 cordis.patch.yml（默认优先 desktop）
+  # 自动探测本机已有的 desktop / web profile，同时完成：
+  # 1) cordis.patch.yml 挂载 24 个 bizhi_* MCP 工具（免 API Key 复用 DSH 模型）
+  # 2) profiles/<profile>/package.json 与 node_modules 注册 bizhi-companion-dsh 可视化插件
   node tools/install-agent.mjs --target dsh
-  # 或显式指定 profile：
+  # 或显式指定 desktop profile：
   node tools/install-agent.mjs --target dsh --dsh-profile desktop
   ```
-- 安装器会使用唯一注释块 `# >>> bizhi-companion-mcp-start >>>` / `# <<< bizhi-companion-mcp-end <<<` 写入 `- insert:` 条目，完整保留 `agent-default-model`、`ui-chat` 等原有设置；卸载时仅删除该标记块。手动配置可参考 [adapters/dsh/cordis.patch.example.yml](adapters/dsh/cordis.patch.example.yml)。修改后重启 DeepSeek Harness 桌面端即可生效。
+- 重启 DeepSeek Harness 桌面端后：
+  1. 打开左侧 **「插件 → 已安装插件」** 即可看到 **`bizhi-companion-dsh`** 图标与开关；
+  2. 窗口右侧边缘出现低调的 **「小知设置」** 竖向标签，点击即可滑出 **400px 独立悬浮面板**（总览 / 全部 12 组设置 / 人设档案 / 对话与收件箱）。手动配置可参考 [adapters/dsh/cordis.patch.example.yml](adapters/dsh/cordis.patch.example.yml)。
 
 ---
 
