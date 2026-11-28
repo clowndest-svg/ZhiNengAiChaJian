@@ -3,212 +3,180 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>小知 BiZhi 控制台</title>
+<title>小知 · BiZhi 控制台</title>
 <style>
   :root {
-    --bg: var(--color-background-primary, #131418);
-    --bg2: var(--color-background-secondary, #1c1e24);
-    --bg3: var(--color-background-tertiary, #252832);
-    --fg: var(--color-text-primary, #eceef2);
-    --fg2: var(--color-text-secondary, #9aa3b2);
-    --border: var(--color-border-primary, rgba(255, 255, 255, 0.1));
-    --accent: #6c8cff;
-    --accent-soft: rgba(108, 140, 255, 0.16);
-    --ok: #38c982;
-    --warn: #f0b443;
-    --danger: #f06565;
-    --font: var(--font-sans, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+    --bg: #15131b;
+    --surface1: #211e29;
+    --surface2: #2c2638;
+    --surface3: #393047;
+    --text: #f1edf7;
+    --muted: #bdb4cc;
+    --faint: #aaa0b9;
+    --line: #393242;
+    --line-strong: #554762;
+    --accent: #c5a4f5;
+    --accent-btn1: #cfaff7;
+    --accent-btn2: #b79be9;
+    --ok: #82d8b1;
+    --warn: #f2c381;
+    --danger: #ffa9b9;
+    --font: var(--font-sans, "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif);
   }
   :root[data-theme="light"] {
-    --bg: var(--color-background-primary, #f7f8fb);
-    --bg2: var(--color-background-secondary, #ffffff);
-    --bg3: var(--color-background-tertiary, #eef1f7);
-    --fg: var(--color-text-primary, #181b20);
-    --fg2: var(--color-text-secondary, #5c6676);
-    --border: var(--color-border-primary, rgba(16, 24, 40, 0.12));
+    --bg: #f6f4fa;
+    --surface1: #ffffff;
+    --surface2: #f0ecf7;
+    --surface3: #e7dff3;
+    --text: #1c1625;
+    --muted: #5a4e6e;
+    --faint: #786c8c;
+    --line: rgba(90, 78, 110, 0.16);
+    --line-strong: rgba(90, 78, 110, 0.3);
   }
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
     padding: 0;
-    background: var(--bg);
-    color: var(--fg);
+    background: radial-gradient(640px 320px at 8% 0%, rgba(125, 74, 170, 0.2), transparent 65%), var(--bg);
+    color: var(--text);
     font-family: var(--font);
     font-size: 13px;
-    line-height: 1.5;
+    line-height: 1.55;
   }
-  .shell {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-    padding: 12px;
-    gap: 10px;
+  .wrap { padding: 12px 12px 72px; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 13px; border-radius: 16px;
+    background: var(--surface1); border: 1px solid var(--line);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22); margin-bottom: 10px;
   }
-  .header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 10px 12px;
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+  .top-id { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 50%; flex: none;
+    background: linear-gradient(145deg, #77539a, #3e2b52);
+    border: 2px solid #8d6ba8; color: #f5eaff;
+    display: grid; place-items: center; font-weight: 700; font-size: 15px;
   }
-  .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .dot {
-    width: 9px; height: 9px; border-radius: 50%; flex: none;
-    background: var(--ok);
-    box-shadow: 0 0 0 3px rgba(56, 201, 130, 0.18);
+  .name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .name { font-size: 15px; font-weight: 700; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px; font-size: 11px;
+    background: var(--surface2); border: 1px solid var(--line-strong); color: var(--text);
   }
-  .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(240, 180, 67, 0.18); }
-  .title { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .sub { font-size: 11px; color: var(--fg2); }
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 4px;
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .sub { font-size: 11px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+    padding: 5px; border-radius: 14px; background: var(--surface1); border: 1px solid var(--line); margin-bottom: 10px;
   }
-  .tab {
-    border: 0;
-    background: transparent;
-    color: var(--fg2);
-    padding: 7px 6px;
-    border-radius: 7px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background .15s, color .15s;
+  .nav-btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 7px 4px; border-radius: 10px; font: inherit; font-size: 12px; cursor: pointer;
   }
-  .tab.active { background: var(--accent-soft); color: var(--fg); font-weight: 600; }
-  .pane { display: none; flex-direction: column; gap: 10px; }
-  .pane.active { display: flex; }
+  .nav-btn.active {
+    background: linear-gradient(135deg, #513968, #33273f);
+    border-color: #8d6ba8; color: #f3e7ff; font-weight: 600;
+  }
+  .pane { display: none; }
+  .pane.active { display: block; }
+  .subnav { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .pill {
+    border: 1px solid var(--line); background: var(--surface1); color: var(--muted);
+    padding: 4px 10px; border-radius: 999px; font: inherit; font-size: 11px; cursor: pointer;
+  }
+  .pill.active { background: linear-gradient(135deg, #513968, #33273f); border-color: #8d6ba8; color: #f3e7ff; }
   .card {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
+    background: linear-gradient(135deg, var(--surface2), var(--surface1) 65%);
+    border: 1px solid var(--line); border-radius: 16px; padding: 13px 14px; margin-bottom: 10px;
   }
-  .card h3 {
-    margin: 0 0 10px 0;
-    font-size: 13px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+  .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .card-title { font-size: 13px; font-weight: 700; color: var(--accent); }
+  .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; }
+  .stat-k { font-size: 11px; color: var(--faint); }
+  .stat-v { font-size: 13px; font-weight: 600; margin-top: 2px; word-break: break-word; }
+  .meter { display: grid; grid-template-columns: 50px 1fr 34px; align-items: center; gap: 8px; margin: 6px 0; font-size: 11px; color: var(--muted); }
+  .track { height: 7px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+  .fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #9faff8, #c5a4f5); }
+  .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 9px; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  label.field.full { grid-column: 1 / -1; }
+  input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    width: 100%; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text);
+    border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 12px; outline: none;
   }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+  textarea { min-height: 104px; resize: vertical; line-height: 1.55; }
+  .toggle-row {
+    grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 11px; border-radius: 11px; background: var(--bg); border: 1px solid var(--line); cursor: pointer; font-size: 12px;
   }
-  .stat {
-    background: var(--bg3);
-    border-radius: 8px;
-    padding: 8px 10px;
-  }
-  .stat-k { font-size: 11px; color: var(--fg2); }
-  .stat-v { font-size: 14px; font-weight: 600; margin-top: 2px; word-break: break-word; }
-  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .toggle-row input { width: 36px; height: 18px; accent-color: var(--accent); cursor: pointer; }
   button.btn {
-    border: 1px solid var(--border);
-    background: var(--bg3);
-    color: var(--fg);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 12px;
-    cursor: pointer;
-    font-family: inherit;
+    border: 1px solid var(--line-strong); background: rgba(197, 164, 245, 0.08); color: var(--text);
+    border-radius: 10px; padding: 7px 12px; font: inherit; font-size: 12px; cursor: pointer;
   }
   button.btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-    font-weight: 600;
+    background: linear-gradient(135deg, var(--accent-btn1), var(--accent-btn2));
+    border-color: transparent; color: #21152f; font-weight: 700;
   }
   button.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .field-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 9px;
+  .savebar {
+    position: sticky; bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 12px; border-radius: 14px; background: var(--surface1); border: 1px solid var(--line-strong);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36); z-index: 10;
   }
-  label.field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    font-size: 11px;
-    color: var(--fg2);
-  }
-  label.field.check {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    background: var(--bg3);
-    padding: 7px 9px;
-    border-radius: 8px;
-    color: var(--fg);
-  }
-  input[type="text"], input[type="number"], input[type="password"], select, textarea {
-    width: 100%;
-    background: var(--bg3);
-    color: var(--fg);
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 6px 8px;
-    font-size: 12px;
-    font-family: inherit;
-  }
-  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
-  .toast {
-    position: sticky;
-    bottom: 8px;
-    background: var(--bg3);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 12px;
-    display: none;
-  }
+  .msg-list { display: flex; flex-direction: column; gap: 7px; max-height: 240px; overflow-y: auto; margin-bottom: 8px; }
+  .bubble { max-width: 88%; padding: 8px 12px; border-radius: 14px; font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+  .bubble.her { align-self: flex-start; background: var(--surface2); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .bubble.me { align-self: flex-end; background: linear-gradient(135deg, #644982, #493260); color: #f5eaff; border-bottom-right-radius: 4px; }
+  .toast { font-size: 12px; margin-bottom: 10px; padding: 8px 12px; border-radius: 11px; border: 1px solid var(--line-strong); background: var(--surface1); display: none; }
   .toast.show { display: block; }
   .toast.ok { border-color: var(--ok); color: var(--ok); }
   .toast.err { border-color: var(--danger); color: var(--danger); }
-  .msg-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
-  .msg { background: var(--bg3); padding: 8px 10px; border-radius: 8px; }
-  .msg-role { font-size: 11px; color: var(--fg2); margin-bottom: 2px; }
-  .muted { color: var(--fg2); font-size: 12px; }
+  .muted { font-size: 11px; color: var(--faint); }
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="header">
-    <div class="brand">
-      <span id="dot" class="dot"></span>
-      <div>
-        <div class="title" id="brandTitle">小知 BiZhi · 控制面板</div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="top-id">
+      <div class="logo">知</div>
+      <div style="min-width:0;flex:1;">
+        <div class="name-row">
+          <span class="name" id="brandTitle">小知</span>
+          <span class="chip"><span id="dot" class="dot"></span><span id="connChip">连接中</span></span>
+          <span class="chip" id="moodChip">平静</span>
+        </div>
         <div class="sub" id="brandSub">正在连接 MCP 宿主…</div>
       </div>
     </div>
     <button class="btn" id="btnRefresh">刷新</button>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" data-tab="overview">总览</button>
-    <button class="tab" data-tab="settings">全部设置</button>
-    <button class="tab" data-tab="persona">人设/档案</button>
-    <button class="tab" data-tab="chat">对话/收件箱</button>
+  <div class="nav">
+    <button class="nav-btn active" data-tab="overview">陪伴总览</button>
+    <button class="nav-btn" data-tab="settings">全部设置</button>
+    <button class="nav-btn" data-tab="persona">人设档案</button>
+    <button class="nav-btn" data-tab="chat">对话收件箱</button>
   </div>
+
+  <div id="toast" class="toast"></div>
 
   <section id="pane-overview" class="pane active">
     <div class="card">
-      <h3>运行状态</h3>
-      <div class="stats" id="overviewStats"></div>
+      <div class="card-hdr"><span class="card-title">她此刻的状态</span></div>
+      <div class="meter"><span>愉悦</span><div class="track"><div class="fill" id="barValence" style="width:65%"></div></div><span id="pctValence">65%</span></div>
+      <div class="meter"><span>精力</span><div class="track"><div class="fill" id="barEnergy" style="width:72%"></div></div><span id="pctEnergy">72%</span></div>
+      <div class="meter"><span>亲密</span><div class="track"><div class="fill" id="barAffection" style="width:80%"></div></div><span id="pctAffection">80%</span></div>
+      <div class="muted" id="moodReason" style="margin-top:6px;">等待同步心情…</div>
     </div>
     <div class="card">
-      <h3>伴侣动作 & 服务控制</h3>
-      <div class="btn-row">
+      <div class="card-hdr"><span class="card-title">让她做点什么</span></div>
+      <div class="quick">
         <button class="btn primary" data-action="proactive">主动找我一句</button>
         <button class="btn" data-action="daily">写今日日记</button>
         <button class="btn" data-action="dream">睡前做梦</button>
@@ -217,55 +185,68 @@
         <button class="btn" data-ctrl="restart">重启守护进程</button>
       </div>
     </div>
+    <div class="card">
+      <div class="card-hdr"><span class="card-title">系统与通道读数</span></div>
+      <div class="stats" id="overviewStats"></div>
+    </div>
   </section>
 
   <section id="pane-settings" class="pane">
-    <div class="card">
-      <h3>① 伴侣身份 & 模型路由（免 API Key 优先）</h3>
-      <div class="field-grid">
+    <div class="subnav" id="subnav">
+      <button class="pill active" data-sec="all">全部分区</button>
+      <button class="pill" data-sec="core">身份与模型</button>
+      <button class="pill" data-sec="qq">QQ 通道</button>
+      <button class="pill" data-sec="mem">记忆与陪伴</button>
+      <button class="pill" data-sec="voice">情绪语音</button>
+      <button class="pill" data-sec="social">社交运营</button>
+      <button class="pill" data-sec="safe">搜索与安全</button>
+    </div>
+
+    <div class="card" data-group="core">
+      <div class="card-hdr"><span class="card-title">① 伴侣身份 & 免 Key 模型路由</span></div>
+      <div class="fields">
         <label class="field">伴侣名称<input type="text" data-path="companion.name" /></label>
         <label class="field">希望怎么称呼你<input type="text" data-path="companion.userName" placeholder="如：学长 / 主人" /></label>
         <label class="field">日常亲密昵称<input type="text" data-path="companion.nickname" /></label>
-        <label class="field">一句简介<input type="text" data-path="companion.intro" /></label>
+        <label class="field full">一句简介<input type="text" data-path="companion.intro" /></label>
         <label class="field">模型后端策略
           <select data-path="model.backend">
             <option value="auto">auto（Sampling → CLI → API）</option>
             <option value="mcp-sampling">mcp-sampling（仅宿主采样）</option>
-            <option value="agent-cli">agent-cli（本地 Agent CLI）</option>
+            <option value="agent-cli">agent-cli（本地 CLI）</option>
             <option value="api">api（OpenAI 兼容接口）</option>
           </select>
         </label>
         <label class="field">首选 Agent CLI
           <select data-path="model.agentCli">
-            <option value="auto">auto（自动探测）</option>
-            <option value="agy">Antigravity (agy)</option>
-            <option value="dsh">DeepSeek Harness (dsh)</option>
-            <option value="claude">Claude Code</option>
-            <option value="codex">Codex</option>
+            <option value="auto">auto</option>
+            <option value="agy">agy</option>
+            <option value="dsh">dsh</option>
+            <option value="claude">claude</option>
+            <option value="codex">codex</option>
             <option value="custom">自定义命令</option>
           </select>
         </label>
-        <label class="field">自定义 CLI 模板<input type="text" data-path="model.agentCliCommand" placeholder="agentCli=custom 时填写" /></label>
-        <label class="field">CLI 超时（秒）<input type="number" min="15" max="300" data-path="model.agentCliTimeoutSeconds" /></label>
-        <label class="field">API 模型名（兜底用）<input type="text" data-path="model.name" /></label>
-        <label class="field">API Base URL<input type="text" data-path="model.apiBase" placeholder="留空默认 DeepSeek" /></label>
-        <label class="field">API Key（可选，不填也能用）<input type="password" data-path="model.apiKey" placeholder="留空保留原值" /></label>
+        <label class="field">API Base URL<input type="text" data-path="model.apiBase" placeholder="留空默认" /></label>
+        <label class="field">API Key（可选）<input type="password" data-path="model.apiKey" /></label>
         <label class="field">聊天温度<input type="number" step="0.05" min="0.1" max="1.5" data-path="model.temperature" /></label>
+        <label class="field">CLI 超时（秒）<input type="number" min="15" max="300" data-path="model.agentCliTimeoutSeconds" /></label>
       </div>
     </div>
 
-    <div class="card">
-      <h3>② QQ 通道 & QQ 远程控制 Agent</h3>
-      <div class="field-grid">
-        <label class="field check"><span>启用 OneBot QQ 通道</span><input type="checkbox" data-path="qq.enabled" /></label>
-        <label class="field check"><span>白名单首人自动绑为主人</span><input type="checkbox" data-path="qq.autoBindWhitelist" /></label>
-        <label class="field check"><span>群聊仅 @ 时回复</span><input type="checkbox" data-path="qq.groupAtOnly" /></label>
-        <label class="field check"><span>主动发送表情包</span><input type="checkbox" data-path="qq.sendStickers" /></label>
-        <label class="field check"><span>没回消息时自然补一句</span><input type="checkbox" data-path="qq.selfFollowUp" /></label>
-        <label class="field check"><span>Windows 断线气泡提醒</span><input type="checkbox" data-path="qq.desktopNotify" /></label>
+    <div class="card" data-group="qq">
+      <div class="card-hdr"><span class="card-title">② QQ 通道 & /agent 远程控制</span></div>
+      <div class="fields">
+        <label class="toggle-row"><span>启用 OneBot v11 QQ 通道</span><input type="checkbox" data-path="qq.enabled" /></label>
+        <label class="toggle-row"><span>白名单首人自动绑为主人</span><input type="checkbox" data-path="qq.autoBindWhitelist" /></label>
+        <label class="toggle-row"><span>群聊仅 @ 时回复</span><input type="checkbox" data-path="qq.groupAtOnly" /></label>
+        <label class="toggle-row"><span>主动发送表情包</span><input type="checkbox" data-path="qq.sendStickers" /></label>
+        <label class="toggle-row"><span>没回复时自然补一句</span><input type="checkbox" data-path="qq.selfFollowUp" /></label>
+        <label class="toggle-row"><span>Windows 断线气泡提醒</span><input type="checkbox" data-path="qq.desktopNotify" /></label>
         <label class="field">机器人小号 QQ<input type="text" data-path="qq.botAccount" placeholder="5~12 位数字" /></label>
-        <label class="field">主人私聊白名单（逗号分隔）<input type="text" data-path="qq.whitelist" data-type="csv" /></label>
-        <label class="field">群聊白名单（逗号分隔）<input type="text" data-path="qq.groupWhitelist" data-type="csv" /></label>
+        <label class="field">每小时回复上限<input type="number" min="1" max="500" data-path="qq.maxRepliesPerHour" /></label>
+        <label class="field full">主人私聊白名单（逗号分隔）<input type="text" data-path="qq.whitelist" data-type="csv" /></label>
+        <label class="field full">群聊白名单（逗号分隔）<input type="text" data-path="qq.groupWhitelist" data-type="csv" /></label>
         <label class="field">QQ 远程控 Agent 模式
           <select data-path="qq.agentBridgeMode">
             <option value="command">command（直连执行回传）</option>
@@ -274,93 +255,102 @@
             <option value="off">off（关闭）</option>
           </select>
         </label>
-        <label class="field">QQ 控 Agent 指令前缀<input type="text" data-path="qq.agentBridgePrefix" /></label>
-        <label class="field">每小时回复上限<input type="number" min="1" max="500" data-path="qq.maxRepliesPerHour" /></label>
+        <label class="field">指令前缀<input type="text" data-path="qq.agentBridgePrefix" /></label>
       </div>
     </div>
 
-    <div class="card">
-      <h3>③ 三层记忆、主动陪伴与拟人语音</h3>
-      <div class="field-grid">
-        <label class="field">短期未压缩轮数<input type="number" min="6" max="80" data-path="memory.shortTurns" /></label>
-        <label class="field">每次召回记忆条数<input type="number" min="1" max="30" data-path="memory.retrieveCount" /></label>
-        <label class="field">增量压缩 Token 阈值<input type="number" min="4000" max="60000" data-path="memory.compactTokens" /></label>
-        <label class="field">交接信 Token 阈值<input type="number" min="8000" max="120000" data-path="memory.handoverTokens" /></label>
-        <label class="field check"><span>主动找你聊天</span><input type="checkbox" data-path="proactive.enabled" /></label>
-        <label class="field check"><span>睡前做梦反思</span><input type="checkbox" data-path="proactive.dreamEnabled" /></label>
+    <div class="card" data-group="mem">
+      <div class="card-hdr"><span class="card-title">③ 三层记忆 & 主动陪伴</span></div>
+      <div class="fields">
+        <label class="toggle-row"><span>主动找你聊天</span><input type="checkbox" data-path="proactive.enabled" /></label>
+        <label class="toggle-row"><span>每晚睡前做梦反思</span><input type="checkbox" data-path="proactive.dreamEnabled" /></label>
         <label class="field">免打扰开始<input type="text" data-path="proactive.quietStart" /></label>
         <label class="field">免打扰结束<input type="text" data-path="proactive.quietEnd" /></label>
-        <label class="field check"><span>启用 5 维神经递质情绪</span><input type="checkbox" data-path="presence.neuroEnabled" /></label>
-        <label class="field check"><span>启用拟人遗忘曲线</span><input type="checkbox" data-path="presence.forgettingCurve" /></label>
-        <label class="field check"><span>启用五感记忆</span><input type="checkbox" data-path="presence.sensesEnabled" /></label>
-        <label class="field check"><span>启用语音合成 (TTS)</span><input type="checkbox" data-path="tts.enabled" /></label>
-        <label class="field">TTS 音色<input type="text" data-path="tts.voice" /></label>
-        <label class="field check"><span>启用 RVC 变声</span><input type="checkbox" data-path="tts.rvc.enabled" /></label>
-        <label class="field">RVC 音色模型名<input type="text" data-path="tts.rvc.model" /></label>
+        <label class="field">短期未压缩轮数<input type="number" min="6" max="80" data-path="memory.shortTurns" /></label>
+        <label class="field">每次召回条数<input type="number" min="1" max="30" data-path="memory.retrieveCount" /></label>
+        <label class="field">压缩阈值 (tokens)<input type="number" min="4000" max="60000" data-path="memory.compactTokens" /></label>
+        <label class="field">交接信阈值 (tokens)<input type="number" min="8000" max="120000" data-path="memory.handoverTokens" /></label>
       </div>
     </div>
 
-    <div class="card">
-      <h3>④ 社交运营、搜索与安全限额</h3>
-      <div class="field-grid">
-        <label class="field check"><span>启用社交平台运营</span><input type="checkbox" data-path="social.enabled" /></label>
-        <label class="field">社交活跃时段开始<input type="text" data-path="social.activeStart" /></label>
-        <label class="field">社交活跃时段结束<input type="text" data-path="social.activeEnd" /></label>
-        <label class="field check"><span>QQ 空间自动回复</span><input type="checkbox" data-path="social.qzoneAutoReply" /></label>
-        <label class="field check"><span>启用小红书自动化</span><input type="checkbox" data-path="social.xhsEnabled" /></label>
-        <label class="field check"><span>小红书自动逛帖</span><input type="checkbox" data-path="social.xhsAutoBrowse" /></label>
-        <label class="field">小红书搜索关键词<input type="text" data-path="social.xhsSearchKeywords" /></label>
-        <label class="field check"><span>启用 X（推特）自动化</span><input type="checkbox" data-path="social.xEnabled" /></label>
-        <label class="field check"><span>X 只读模式</span><input type="checkbox" data-path="social.xReadOnly" /></label>
-        <label class="field check"><span>启用抖音视频音轨理解</span><input type="checkbox" data-path="social.douyinAudioEnabled" /></label>
-        <label class="field check"><span>启用联网搜索</span><input type="checkbox" data-path="search.enabled" /></label>
+    <div class="card" data-group="voice">
+      <div class="card-hdr"><span class="card-title">④ 情绪系统 & 语音 TTS / RVC</span></div>
+      <div class="fields">
+        <label class="toggle-row"><span>启用 5 维神经递质情绪</span><input type="checkbox" data-path="presence.neuroEnabled" /></label>
+        <label class="toggle-row"><span>启用拟人遗忘曲线</span><input type="checkbox" data-path="presence.forgettingCurve" /></label>
+        <label class="toggle-row"><span>启用五感记忆</span><input type="checkbox" data-path="presence.sensesEnabled" /></label>
+        <label class="toggle-row"><span>启用语音合成 (TTS)</span><input type="checkbox" data-path="tts.enabled" /></label>
+        <label class="field">TTS 音色<input type="text" data-path="tts.voice" /></label>
+        <label class="toggle-row"><span>启用 RVC 变声</span><input type="checkbox" data-path="tts.rvc.enabled" /></label>
+        <label class="field">RVC 音色模型<input type="text" data-path="tts.rvc.model" /></label>
+      </div>
+    </div>
+
+    <div class="card" data-group="social">
+      <div class="card-hdr"><span class="card-title">⑤ 多平台社交运营</span></div>
+      <div class="fields">
+        <label class="toggle-row"><span>启用社交平台总开关</span><input type="checkbox" data-path="social.enabled" /></label>
+        <label class="toggle-row"><span>QQ 空间自动回复</span><input type="checkbox" data-path="social.qzoneAutoReply" /></label>
+        <label class="toggle-row"><span>启用小红书自动化</span><input type="checkbox" data-path="social.xhsEnabled" /></label>
+        <label class="toggle-row"><span>小红书自动逛帖</span><input type="checkbox" data-path="social.xhsAutoBrowse" /></label>
+        <label class="field full">小红书搜索关键词<input type="text" data-path="social.xhsSearchKeywords" /></label>
+        <label class="toggle-row"><span>启用 X（推特）自动化</span><input type="checkbox" data-path="social.xEnabled" /></label>
+        <label class="toggle-row"><span>X 只读模式</span><input type="checkbox" data-path="social.xReadOnly" /></label>
+        <label class="toggle-row"><span>启用抖音音轨理解</span><input type="checkbox" data-path="social.douyinAudioEnabled" /></label>
+      </div>
+    </div>
+
+    <div class="card" data-group="safe">
+      <div class="card-hdr"><span class="card-title">⑥ 联网搜索、主人工具 & 预算</span></div>
+      <div class="fields">
+        <label class="toggle-row"><span>启用联网搜索</span><input type="checkbox" data-path="search.enabled" /></label>
         <label class="field">搜索引擎
           <select data-path="search.provider">
             <option value="deepseek">deepseek</option>
             <option value="scrape">scrape（免费抓取）</option>
           </select>
         </label>
-        <label class="field check"><span>允许聊天调用主人工具</span><input type="checkbox" data-path="ownerTools.enabled" /></label>
-        <label class="field check"><span>允许 Windows 桌面操控</span><input type="checkbox" data-path="ownerTools.desktop" /></label>
+        <label class="toggle-row"><span>允许聊天调用主人工具</span><input type="checkbox" data-path="ownerTools.enabled" /></label>
+        <label class="toggle-row"><span>允许 Windows 桌面操控</span><input type="checkbox" data-path="ownerTools.desktop" /></label>
         <label class="field">每日费用熔断上限 (元)<input type="number" step="0.1" min="0" max="100" data-path="cost.maxDailyCostCny" /></label>
       </div>
-      <div class="btn-row" style="margin-top: 12px;">
-        <button class="btn primary" id="btnSaveSettings">保存全部设置</button>
-      </div>
+    </div>
+
+    <div class="savebar">
+      <span class="muted">修改后点击右侧按钮即刻写入</span>
+      <button class="btn primary" id="btnSaveSettings">保存全部设置</button>
     </div>
   </section>
 
   <section id="pane-persona" class="pane">
     <div class="card">
-      <h3>角色人设（persona.md）<button class="btn primary" id="btnSavePersona">保存人设</button></h3>
+      <div class="card-hdr"><span class="card-title">角色人设（persona.md）</span><button class="btn primary" id="btnSavePersona">保存人设</button></div>
       <textarea id="personaInput" rows="10"></textarea>
     </div>
     <div class="card">
-      <h3>交心信（mom-letter.md）<button class="btn primary" id="btnSaveMom">保存交心信</button></h3>
-      <textarea id="momInput" rows="6"></textarea>
+      <div class="card-hdr"><span class="card-title">交心信（mom-letter.md）</span><button class="btn primary" id="btnSaveMom">保存交心信</button></div>
+      <textarea id="momInput" rows="5"></textarea>
     </div>
     <div class="card">
-      <h3>小知自我档案（由她在反思中自己写下）</h3>
-      <pre id="selfNotesBox" class="muted" style="white-space: pre-wrap; margin: 0;">暂无记录</pre>
+      <div class="card-hdr"><span class="card-title">小知自我档案</span></div>
+      <pre id="selfNotesBox" class="muted" style="white-space:pre-wrap;margin:0;color:var(--muted);">暂无记录</pre>
     </div>
   </section>
 
   <section id="pane-chat" class="pane">
     <div class="card">
-      <h3>与小知直接对话</h3>
-      <div class="msg-list" id="chatLog"><div class="muted">发送一句试试看吧～</div></div>
-      <div style="display: flex; gap: 8px; margin-top: 8px;">
-        <input type="text" id="chatInput" placeholder="跟小知说点什么…" />
+      <div class="card-hdr"><span class="card-title">与小知直接对话</span></div>
+      <div class="msg-list" id="chatLog"><div class="muted">发一句话试试看吧～</div></div>
+      <div style="display:flex;gap:8px;">
+        <input type="text" id="chatInput" style="flex:1;" placeholder="跟小知说点什么…" />
         <button class="btn primary" id="btnSendChat">发送</button>
       </div>
     </div>
     <div class="card">
-      <h3>QQ 远程控 Agent 收件箱（/agent）<button class="btn" id="btnReloadInbox">刷新</button></h3>
+      <div class="card-hdr"><span class="card-title">QQ /agent 收件箱</span><button class="btn" id="btnReloadInbox">刷新</button></div>
       <div id="inboxList" class="msg-list"><div class="muted">暂无待处理任务</div></div>
     </div>
   </section>
-
-  <div id="toast" class="toast"></div>
 </div>
 
 <script>
@@ -383,14 +373,6 @@
     if (!ctx || typeof ctx !== 'object') return;
     if (ctx.theme === 'light' || ctx.theme === 'dark') {
       document.documentElement.dataset.theme = ctx.theme;
-    }
-    const vars = ctx.styles && ctx.styles.variables;
-    if (vars && typeof vars === 'object') {
-      for (const [k, v] of Object.entries(vars)) {
-        if (typeof k === 'string' && k.startsWith('--') && v != null) {
-          document.documentElement.style.setProperty(k, String(v));
-        }
-      }
     }
   }
 
@@ -422,19 +404,12 @@
             job.reject(new Error(msg));
             return;
           }
-          if (res && res.structuredContent) {
-            job.resolve(res.structuredContent);
-            return;
-          }
+          if (res && res.structuredContent) { job.resolve(res.structuredContent); return; }
           const txt = res && res.content && res.content[0] && res.content[0].text;
-          try { job.resolve(txt ? JSON.parse(txt) : {}); }
-          catch { job.resolve({ text: txt || '' }); }
+          try { job.resolve(txt ? JSON.parse(txt) : {}); } catch { job.resolve({ text: txt || '' }); }
         })
         .catch(job.reject)
-        .finally(() => {
-          inFlight -= 1;
-          pumpQueue();
-        });
+        .finally(() => { inFlight -= 1; pumpQueue(); });
     }
   }
 
@@ -459,75 +434,75 @@
     cur[keys[keys.length - 1]] = value;
   }
 
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   function renderStatus(status) {
     if (!status || typeof status !== 'object') return;
     const app = status.app || {};
     const agent = status.agent || {};
     const qq = status.qq || {};
     const mem = status.memories || {};
-    const dot = document.getElementById('dot');
-    dot.className = 'dot' + (status.healthAlerts && status.healthAlerts.length ? ' warn' : '');
-    document.getElementById('brandTitle').textContent = (app.name || '小知') + ' BiZhi · 控制面板';
-    document.getElementById('brandSub').textContent =
-      '模型后端: ' + (agent.activeBackend || 'auto') + ' · QQ: ' + (qq.connected ? '在线' : '未连接');
+    const mood = status.mood || {};
+    document.getElementById('dot').className = 'dot' + (status.healthAlerts && status.healthAlerts.length ? ' warn' : '');
+    document.getElementById('brandTitle').textContent = app.name || '小知';
+    document.getElementById('connChip').textContent = qq.connected ? 'QQ 在线' : '服务在线';
+    document.getElementById('moodChip').textContent = mood.label || mood.name || '平静';
+    document.getElementById('brandSub').textContent = '模型后端: ' + (agent.activeBackend || 'auto') + ' · QQ: ' + (qq.connected ? '在线' : '未连接');
+
+    const v = Math.round((typeof mood.valence === 'number' ? mood.valence : 0.65) * 100);
+    const e = Math.round((typeof mood.energy === 'number' ? mood.energy : 0.72) * 100);
+    const a = Math.round((typeof mood.affection === 'number' ? mood.affection : 0.8) * 100);
+    document.getElementById('barValence').style.width = v + '%';
+    document.getElementById('pctValence').textContent = v + '%';
+    document.getElementById('barEnergy').style.width = e + '%';
+    document.getElementById('pctEnergy').textContent = e + '%';
+    document.getElementById('barAffection').style.width = a + '%';
+    document.getElementById('pctAffection').textContent = a + '%';
+    document.getElementById('moodReason').textContent = mood.reason || '伴侣系统运行平稳';
 
     const rows = [
       ['当前模型通道', agent.activeBackend || 'auto'],
       ['QQ 通道', qq.connected ? '已连接' : '未连接'],
       ['三层记忆数', (mem.total ?? mem.mid ?? 0) + ' 条'],
-      ['当前心情', status.mood?.label || status.mood?.name || '平静'],
       ['待办惦记', (status.intentions?.length ?? 0) + ' 项'],
       ['QQ 远程收件箱', (status.agentInbox?.pending ?? 0) + ' 条待处理'],
+      ['健康告警', (status.healthAlerts?.length ?? 0) + ' 条'],
     ];
     document.getElementById('overviewStats').innerHTML = rows
-      .map(([k, v]) => `<div class="stat"><div class="stat-k">${esc(k)}</div><div class="stat-v">${esc(v)}</div></div>`)
+      .map(([k, val]) => `<div class="stat"><div class="stat-k">${esc(k)}</div><div class="stat-v">${esc(val)}</div></div>`)
       .join('');
   }
 
   function renderSettings(payload) {
     const settings = payload?.settings || payload || {};
     for (const el of document.querySelectorAll('[data-path]')) {
-      const p = el.dataset.path;
-      const val = getByPath(settings, p);
-      if (el.type === 'checkbox') {
-        el.checked = Boolean(val);
-      } else if (el.dataset.type === 'csv') {
-        el.value = Array.isArray(val) ? val.join(', ') : (val || '');
-      } else if (el.type === 'password') {
+      const val = getByPath(settings, el.dataset.path);
+      if (el.type === 'checkbox') el.checked = Boolean(val);
+      else if (el.dataset.type === 'csv') el.value = Array.isArray(val) ? val.join(', ') : (val || '');
+      else if (el.type === 'password') {
         el.value = '';
-        el.placeholder = val ? '已配置（' + val + '），留空保持不变' : '留空也可免 Key 运行';
-      } else {
-        el.value = val ?? '';
-      }
+        el.placeholder = val ? '已设置 (' + val + ')，留空保留' : '留空也可免 Key 运行';
+      } else el.value = val ?? '';
     }
-    if (typeof payload?.persona === 'string') {
-      document.getElementById('personaInput').value = payload.persona;
-    }
-    if (typeof payload?.momLetter === 'string') {
-      document.getElementById('momInput').value = payload.momLetter;
-    }
+    if (typeof payload?.persona === 'string') document.getElementById('personaInput').value = payload.persona;
+    if (typeof payload?.momLetter === 'string') document.getElementById('momInput').value = payload.momLetter;
   }
 
   function renderSelfNotes(notes) {
     const box = document.getElementById('selfNotesBox');
-    if (!notes || (!notes.text && !notes.content)) {
-      box.textContent = '暂无自我档案记录';
-      return;
-    }
-    box.textContent = notes.text || notes.content || '';
+    box.textContent = (notes && (notes.text || notes.content)) || '暂无自我档案记录';
   }
 
   function renderInbox(inbox) {
     const list = document.getElementById('inboxList');
     const tasks = Array.isArray(inbox?.tasks) ? inbox.tasks : [];
-    if (!tasks.length) {
-      list.innerHTML = '<div class="muted">暂无 QQ /agent 远程任务</div>';
-      return;
-    }
+    if (!tasks.length) { list.innerHTML = '<div class="muted">暂无 QQ /agent 远程任务</div>'; return; }
     list.innerHTML = tasks.slice(0, 12).map((t) => `
-      <div class="msg">
-        <div class="msg-role">[${esc(t.status || 'pending')}] 来自 ${esc(t.userId || '主人')} · ${esc(t.createdAt || '')}</div>
-        <div>${esc(t.instruction || t.text || '')}</div>
+      <div class="stat">
+        <div class="stat-k">[${esc(t.status || 'pending')}] 来自 ${esc(t.userId || '主人')}</div>
+        <div class="stat-v" style="font-weight:400;">${esc(t.instruction || t.text || '')}</div>
       </div>
     `).join('');
   }
@@ -543,53 +518,45 @@
 
   async function reloadAll() {
     try {
-      const snap = await callTool('bizhi_open_panel', {});
-      applySnapshot(snap);
+      applySnapshot(await callTool('bizhi_open_panel', {}));
       showToast('已同步最新状态与配置');
     } catch (err) {
       showToast(err.message || '加载失败', 'err');
     }
   }
 
-  function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
-
-  document.querySelectorAll('.tab').forEach((btn) => {
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + btn.dataset.tab));
     });
   });
 
-  document.getElementById('btnRefresh').addEventListener('click', reloadAll);
-
-  document.querySelectorAll('[data-action]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      try {
-        await callTool('bizhi_companion_action', { action: btn.dataset.action });
-        showToast('已执行动作: ' + btn.dataset.action);
-        await reloadAll();
-      } catch (err) {
-        showToast(err.message, 'err');
-      } finally {
-        btn.disabled = false;
-      }
+  document.querySelectorAll('.pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.pill').forEach((b) => b.classList.toggle('active', b === btn));
+      const sec = btn.dataset.sec;
+      document.querySelectorAll('[data-group]').forEach((card) => {
+        card.style.display = (sec === 'all' || card.dataset.group === sec) ? '' : 'none';
+      });
     });
   });
 
+  document.getElementById('btnRefresh').addEventListener('click', reloadAll);
+  document.querySelectorAll('[data-action]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try { await callTool('bizhi_companion_action', { action: btn.dataset.action }); showToast('已执行动作: ' + btn.dataset.action); await reloadAll(); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
+    });
+  });
   document.querySelectorAll('[data-ctrl]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       btn.disabled = true;
-      try {
-        const res = await callTool('bizhi_service_control', { action: btn.dataset.ctrl });
-        showToast(res.ok === false ? (res.error || '执行异常') : '执行成功');
-      } catch (err) {
-        showToast(err.message, 'err');
-      } finally {
-        btn.disabled = false;
-      }
+      try { const res = await callTool('bizhi_service_control', { action: btn.dataset.ctrl }); showToast(res.ok === false ? (res.error || '执行异常') : '执行成功'); }
+      catch (err) { showToast(err.message, 'err'); }
+      finally { btn.disabled = false; }
     });
   });
 
@@ -597,42 +564,24 @@
     const patch = {};
     for (const el of document.querySelectorAll('[data-path]')) {
       const p = el.dataset.path;
-      if (el.type === 'checkbox') {
-        setByPath(patch, p, el.checked);
-      } else if (el.dataset.type === 'csv') {
-        const arr = el.value.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean);
-        setByPath(patch, p, arr);
-      } else if (el.type === 'number') {
-        if (el.value !== '') setByPath(patch, p, Number(el.value));
-      } else if (el.type === 'password') {
-        if (el.value.trim()) setByPath(patch, p, el.value.trim());
-      } else {
-        setByPath(patch, p, el.value);
-      }
+      if (el.type === 'checkbox') setByPath(patch, p, el.checked);
+      else if (el.dataset.type === 'csv') setByPath(patch, p, el.value.split(/[,，\s]+/).map((s) => s.trim()).filter(Boolean));
+      else if (el.type === 'number') { if (el.value !== '') setByPath(patch, p, Number(el.value)); }
+      else if (el.type === 'password') { if (el.value.trim()) setByPath(patch, p, el.value.trim()); }
+      else setByPath(patch, p, el.value);
     }
-    try {
-      await callTool('bizhi_settings_update', { patch });
-      showToast('全部设置已保存生效');
-      await reloadAll();
-    } catch (err) {
-      showToast(err.message, 'err');
-    }
+    try { await callTool('bizhi_settings_update', { patch }); showToast('全部设置已保存生效'); await reloadAll(); }
+    catch (err) { showToast(err.message, 'err'); }
   });
 
   document.getElementById('btnSavePersona').addEventListener('click', async () => {
-    try {
-      await callTool('bizhi_settings_update', { persona: document.getElementById('personaInput').value });
-      showToast('人设已保存');
-    } catch (err) { showToast(err.message, 'err'); }
+    try { await callTool('bizhi_settings_update', { persona: document.getElementById('personaInput').value }); showToast('人设已保存'); }
+    catch (err) { showToast(err.message, 'err'); }
   });
-
   document.getElementById('btnSaveMom').addEventListener('click', async () => {
-    try {
-      await callTool('bizhi_settings_update', { momLetter: document.getElementById('momInput').value });
-      showToast('交心信已保存');
-    } catch (err) { showToast(err.message, 'err'); }
+    try { await callTool('bizhi_settings_update', { momLetter: document.getElementById('momInput').value }); showToast('交心信已保存'); }
+    catch (err) { showToast(err.message, 'err'); }
   });
-
   document.getElementById('btnSendChat').addEventListener('click', async () => {
     const input = document.getElementById('chatInput');
     const text = input.value.trim();
@@ -640,20 +589,16 @@
     input.value = '';
     const log = document.getElementById('chatLog');
     if (log.querySelector('.muted')) log.innerHTML = '';
-    log.insertAdjacentHTML('beforeend', `<div class="msg"><div class="msg-role">你</div><div>${esc(text)}</div></div>`);
+    log.insertAdjacentHTML('beforeend', `<div class="bubble me">${esc(text)}</div>`);
     try {
       const res = await callTool('bizhi_chat', { text });
-      log.insertAdjacentHTML('beforeend', `<div class="msg"><div class="msg-role">小知</div><div>${esc(res.text || res.reply || JSON.stringify(res))}</div></div>`);
+      log.insertAdjacentHTML('beforeend', `<div class="bubble her">${esc(res.text || res.reply || JSON.stringify(res))}</div>`);
       log.scrollTop = log.scrollHeight;
-    } catch (err) {
-      showToast(err.message, 'err');
-    }
-  });
-
-  document.getElementById('btnReloadInbox').addEventListener('click', async () => {
-    try {
-      renderInbox(await callTool('bizhi_qq_agent_inbox', { action: 'list' }));
     } catch (err) { showToast(err.message, 'err'); }
+  });
+  document.getElementById('btnReloadInbox').addEventListener('click', async () => {
+    try { renderInbox(await callTool('bizhi_qq_agent_inbox', { action: 'list' })); }
+    catch (err) { showToast(err.message, 'err'); }
   });
 
   window.addEventListener('message', (event) => {
@@ -667,9 +612,8 @@
       else resolve(msg.result);
       return;
     }
-    if (msg.method === 'ui/notifications/host-context-changed') {
-      applyHostContext(msg.params);
-    } else if (msg.method === 'ui/notifications/tool-result') {
+    if (msg.method === 'ui/notifications/host-context-changed') applyHostContext(msg.params);
+    else if (msg.method === 'ui/notifications/tool-result') {
       const p = msg.params || {};
       if (p.structuredContent) applySnapshot(p.structuredContent);
       else if (p.content && p.content[0] && p.content[0].text) {

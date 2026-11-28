@@ -243,8 +243,9 @@ export function apply(root, config = {}) {
   }
 
   root.inject(['webServer'], (ctx) => {
-    const registerRoute = ctx.webServer?.registerRoute?.bind(ctx.webServer);
-    if (typeof registerRoute !== 'function') return;
+    const regFn = ctx.webServer?.register || ctx.webServer?.registerRoute;
+    if (typeof regFn !== 'function') return;
+    const registerRoute = regFn.bind(ctx.webServer);
 
     const routeDisposers = [];
     if (typeof ctx.effect === 'function') {
@@ -254,6 +255,26 @@ export function apply(root, config = {}) {
         }
       });
     }
+
+    routeDisposers.push(registerRoute({
+      kind: 'exact',
+      path: '/bizhi-dsh/avatar.png',
+      handler: (_req, res) => {
+        try {
+          const file = path.join(ADAPTER_DIR, 'icon.png');
+          const bytes = fs.readFileSync(file);
+          res.writeHead(200, {
+            'Content-Type': 'image/png',
+            'Cache-Control': 'public, max-age=3600',
+            'Content-Length': String(bytes.length),
+          });
+          res.end(bytes);
+        } catch {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end('avatar not found');
+        }
+      },
+    }));
 
     routeDisposers.push(registerRoute({
       kind: 'exact',

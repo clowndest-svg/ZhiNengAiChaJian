@@ -7,8 +7,12 @@ import { createRequire } from 'node:module';
 
 const { apply, name } = await import('../adapters/dsh/index.mjs');
 
-test('DSH 插件包导出 package.json 与 client 并通过路由安全校验', async () => {
+test('DSH 插件包图标小于 256KiB、导出合法并通过真实 webServer.register 注册与安全校验', async () => {
   assert.equal(name, 'bizhi-companion-dsh');
+
+  const iconPath = path.resolve('adapters/dsh/icon.png');
+  const iconStat = fs.statSync(iconPath);
+  assert.ok(iconStat.size > 0 && iconStat.size < 256 * 1024, `icon.png 超出 256 KiB 限制: ${iconStat.size}`);
 
   const pkgPath = path.resolve('adapters/dsh/package.json');
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
@@ -23,6 +27,7 @@ test('DSH 插件包导出 package.json 与 client 并通过路由安全校验', 
   const disposers = [];
   const routes = new Map();
 
+  // 按真实 DSH webServer.register 契约模拟
   const root = {
     inject(deps, cb) {
       assert.deepEqual(deps, ['webServer']);
@@ -32,7 +37,7 @@ test('DSH 插件包导出 package.json 与 client 并通过路由安全校验', 
           if (typeof cleanup === 'function') disposers.push(cleanup);
         },
         webServer: {
-          registerRoute(spec) {
+          register(spec) {
             routes.set(spec.path, spec.handler);
             return () => routes.delete(spec.path);
           },
@@ -44,16 +49,23 @@ test('DSH 插件包导出 package.json 与 client 并通过路由安全校验', 
 
   apply(root);
 
+  assert.ok(routes.has('/bizhi-dsh/avatar.png'));
   assert.ok(routes.has('/bizhi-dsh/api/bootstrap'));
   assert.ok(routes.has('/bizhi-dsh/api/settings'));
   assert.ok(routes.has('/bizhi-dsh/api/action'));
 
   const mockRes = () => {
-    const res = { status: 0, headers: {}, body: '' };
+    const res = { status: 0, headers: {}, body: null };
     res.writeHead = (s, h) => { res.status = s; res.headers = h; };
-    res.end = (b) => { res.body = String(b || ''); };
+    res.end = (b) => { res.body = b; };
     return res;
   };
+
+  const avatarRes = mockRes();
+  routes.get('/bizhi-dsh/avatar.png')({}, avatarRes);
+  assert.equal(avatarRes.status, 200);
+  assert.equal(avatarRes.headers['Content-Type'], 'image/png');
+  assert.ok(Buffer.isBuffer(avatarRes.body) && avatarRes.body.length === iconStat.size);
 
   const crossSiteRes = mockRes();
   await routes.get('/bizhi-dsh/api/bootstrap')(
@@ -75,7 +87,7 @@ test('DSH 插件包导出 package.json 与 client 并通过路由安全校验', 
     validBootstrapRes,
   );
   assert.equal(validBootstrapRes.status, 200);
-  const parsed = JSON.parse(validBootstrapRes.body);
+  const parsed = JSON.parse(String(validBootstrapRes.body || ''));
   assert.equal(parsed.ok, true);
   assert.ok(parsed.settings?.companion);
 
