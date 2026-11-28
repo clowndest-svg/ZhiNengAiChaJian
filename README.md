@@ -267,8 +267,8 @@ node tools/install-agent.mjs --target all --uninstall
   1. 幂等写入 `~/.codex/config.toml` 的 `[mcp_servers.bizhi_companion]` 与 `[mcp_servers.bizhi_companion.env]` 段，保留你原有的模型、项目与其它 MCP 配置不被覆盖；
   2. 同步安装技能指引到 `~/.codex/skills/bizhi-companion/SKILL.md`，使 Codex 桌面端新开对话即可原生识别全部 23 个 MCP 工具与设置用法。
 
-#### ④ DeepSeek Harness 桌面端（`dsh` Desktop）& Web 端 —— 「已安装插件」可见 + 右侧设置抽屉
-- 仓库内的 [adapters/dsh](adapters/dsh) 已打包为标准 DSH Bundle 插件（`bizhi-companion-dsh`，带图标与 `cordis.patch.yml`），并采用 **Shadow DOM** + **无阻塞内联安全注入**，即便在 DSH 插件列表中关闭开关也绝不影响 DSH 启动。
+#### ④ DeepSeek Harness 桌面端（`dsh` Desktop）& Web 端 —— 「已安装插件」可见 + 原生右侧边栏面板
+- 仓库内的 [adapters/dsh](adapters/dsh) 已打包为标准 DSH Bundle 插件（`bizhi-companion-dsh`，带 `icon.png`、`cordis.patch.yml` 与 `dsh.client` 客户端模块 [client.js](adapters/dsh/client.js)）。
 - 运行：
   ```bash
   # 自动探测本机已有的 desktop / web profile，同时完成：
@@ -278,9 +278,9 @@ node tools/install-agent.mjs --target all --uninstall
   # 或显式指定 desktop profile：
   node tools/install-agent.mjs --target dsh --dsh-profile desktop
   ```
-- 重启 DeepSeek Harness 桌面端后：
-  1. 打开左侧 **「插件 → 已安装插件」** 即可看到 **`bizhi-companion-dsh`** 图标与开关；
-  2. 窗口右侧边缘出现低调的 **「小知设置」** 竖向标签，点击即可滑出 **400px 独立悬浮面板**（总览 / 全部 12 组设置 / 人设档案 / 对话与收件箱）。手动配置可参考 [adapters/dsh/cordis.patch.example.yml](adapters/dsh/cordis.patch.example.yml)。
+- **彻底退出并重启 DeepSeek Harness 桌面端**后即可在两处看到：
+  1. 左侧 **「插件 → 已安装插件」** 中的 **`bizhi-companion-dsh`** 图标与开关；
+  2. 右侧栏「开始」面板中新增的 **「小知 BiZhi」** 入口（紧邻「上下文」）及 DSH「设置」内的独立面板，点击即可查看状态、保存全部设置、编辑人设与收发测试对话。手动挂载 MCP 可参考 [adapters/dsh/cordis.patch.example.yml](adapters/dsh/cordis.patch.example.yml)。
 
 ---
 

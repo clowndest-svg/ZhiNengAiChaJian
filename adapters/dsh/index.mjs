@@ -10,12 +10,6 @@ export const PLUGIN_ROOT = path.resolve(ADAPTER_DIR, '..', '..');
 export const MCP_ENTRY = path.join(PLUGIN_ROOT, 'src', 'mcp-server.js');
 export const name = 'bizhi-companion-dsh';
 
-const DESKTOP_PANEL_ROW_TEXT =
-  '(function(){try{var d=document.body||document.head||document.documentElement;if(!d)return;' +
-  'if(document.getElementById("bizhi-dsh-panel-script"))return;' +
-  'var s=document.createElement("script");s.id="bizhi-dsh-panel-script";s.src="/bizhi-dsh/panel.js";' +
-  's.onerror=function(){};d.appendChild(s)}catch(e){}})()';
-
 export function getMcpServerConfig(extraEnv = {}) {
   return {
     name: 'bizhi-companion',
@@ -240,53 +234,14 @@ function sendJson(res, status, data) {
 }
 
 /**
- * Cordis / DeepSeek Harness 插件入口（桌面端 + Web 端通用）：
- * 1) 同步注册 webserver/index-inject（纯内联 script，onerror 吞错确保插件被关闭也不阻断桌面启动）；
- * 2) 按需等待 webServer 注册 /bizhi-dsh/* 静态面板与本地安全设置路由。
+ * Cordis / DeepSeek Harness 后端插件入口（配合 client.js dsh.client 入口共同工作）：
+ * 按需等待 webServer 注册本地安全设置与状态 API（/bizhi-dsh/api/*）。
  */
 export function apply(root, config = {}) {
-  if (!root || typeof root.on !== 'function' || typeof root.inject !== 'function') {
+  if (!root || typeof root.inject !== 'function') {
     return getMcpServerConfig(config?.env || {});
   }
 
-  const disposers = [];
-  if (typeof root.effect === 'function') {
-    root.effect(() => () => {
-      for (const d of disposers) {
-        try { if (typeof d === 'function') d(); } catch { /* ignore */ }
-      }
-    });
-  }
-
-  // ① 桌面端唯一生效的渲染注入通道：同步订阅，避免错过 Electron 启动期 collectIndexInjections()
-  disposers.push(root.on('webserver/index-inject', (table) => {
-    try {
-      if (!Array.isArray(table)) return;
-      for (const row of table) {
-        if (!row) continue;
-        if (row.kind === 'script' && typeof row.text === 'string' && row.text.includes('/bizhi-dsh/panel.js')) return;
-      }
-      table.push({ kind: 'script', placement: 'body', text: DESKTOP_PANEL_ROW_TEXT });
-    } catch {
-      // never throw into DSH boot
-    }
-  }));
-
-  let panelCache = { text: '', mtimeMs: 0 };
-  function loadPanelJs() {
-    const file = path.join(ADAPTER_DIR, 'panel.js');
-    try {
-      const st = fs.statSync(file);
-      if (panelCache.text && panelCache.mtimeMs === st.mtimeMs) return panelCache.text;
-      const text = fs.readFileSync(file, 'utf8');
-      panelCache = { text, mtimeMs: st.mtimeMs };
-      return text;
-    } catch {
-      return panelCache.text || '';
-    }
-  }
-
-  // ② WebServer 路由与网页端 tapIndex（零阻塞）
   root.inject(['webServer'], (ctx) => {
     const registerRoute = ctx.webServer?.registerRoute?.bind(ctx.webServer);
     if (typeof registerRoute !== 'function') return;
@@ -299,18 +254,6 @@ export function apply(root, config = {}) {
         }
       });
     }
-
-    routeDisposers.push(registerRoute({
-      kind: 'exact',
-      path: '/bizhi-dsh/panel.js',
-      handler: (_req, res) => {
-        res.writeHead(200, {
-          'Content-Type': 'application/javascript; charset=utf-8',
-          'Cache-Control': 'no-store',
-        });
-        res.end(loadPanelJs());
-      },
-    }));
 
     routeDisposers.push(registerRoute({
       kind: 'exact',
@@ -463,14 +406,6 @@ export function apply(root, config = {}) {
         }
       },
     }));
-
-    if (typeof ctx.webServer?.tapIndex === 'function') {
-      routeDisposers.push(ctx.webServer.tapIndex((html) => {
-        if (typeof html !== 'string' || html.includes('/bizhi-dsh/panel.js')) return html;
-        const tag = '<script defer src="/bizhi-dsh/panel.js"></script>';
-        return html.includes('</body>') ? html.replace('</body>', `${tag}</body>`) : `${html}${tag}`;
-      }));
-    }
   });
 
   return getMcpServerConfig(config?.env || {});
