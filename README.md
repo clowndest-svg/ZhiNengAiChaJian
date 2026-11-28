@@ -31,11 +31,11 @@
 
 ```mermaid
 flowchart TB
-    subgraph Hosts["宿主 Agent 层（多端适配）"]
-        AGY["Antigravity (agy)<br/>plugin.json + mcp_config.json"]
-        CLAUDE["Claude Code / Desktop<br/>.claude-plugin + .mcp.json"]
-        CODEX["Codex CLI<br/>~/.codex/config.toml"]
-        DSH["DeepSeek Harness (dsh)<br/>adapters/dsh + profiles"]
+    subgraph Hosts["宿主 Agent 层（4 大桌面端 + CLI 全适配）"]
+        AGY["Antigravity 桌面端 (agy)<br/>plugin.json / mcp_config.json"]
+        CLAUDE["Claude 桌面端 & Claude Code<br/>claude_desktop_config.json / .claude-plugin"]
+        CODEX["Codex 桌面端 & CLI<br/>~/.codex/config.toml + skills/"]
+        DSH["DeepSeek Harness 桌面端 (dsh)<br/>~/.dsh/profiles/desktop/cordis.patch.yml"]
     end
 
     subgraph MCP["MCP 插件胶水层（src/mcp-server.js）"]
@@ -234,33 +234,47 @@ node tools/install-agent.mjs --target codex,claude --assets-root "D:\RuanJian\Bi
 node tools/install-agent.mjs --target all --uninstall
 ```
 
-### 4.3 各 Agent 单独配置说明
+### 4.3 四大桌面端 & CLI 各 Agent 单独配置说明
 
-#### ① Antigravity（`agy`）
-1. **方式 A（完整插件包：含技能 `SKILL.md` + 规则 `AGENTS.md` + MCP）**：
+#### ① Antigravity 桌面端（`agy`）
+1. **方式 A（完整插件包：含技能 `SKILL.md` + 规则 `AGENTS.md` + MCP，推荐全新用户）**：
    ```bash
    agy plugin validate . --strict
    agy plugin install "D:\RuanJian\BiZhi\ChaJian"
    ```
-2. **方式 B（仅挂载 MCP 服务）**：
+   > 也可运行 `node tools/install-agent.mjs --target antigravity`（未传自定义环境变量时默认自动调用 `agy plugin install`；若传入 `--reuse-data`/`--port` 需要注入环境变量，则自动切换为 `agy mcp add --env ...` 并同步技能到 `~/.gemini/config/skills/bizhi-companion/SKILL.md`）。
+2. **方式 B（复用已有数据或重资产时挂载 MCP + Skill）**：
    ```bash
-   agy mcp add bizhi-companion node "D:\RuanJian\BiZhi\ChaJian\src\mcp-server.js"
+   node tools/install-agent.mjs --target antigravity --reuse-data "D:\RuanJian\BiZhi\data"
    ```
-   （如复用旧数据，加 `--env BIZHI_DATA_DIR=... --env BIZHI_ASSETS_ROOT=...`）
+   若本机暂未把 `agy` 加入 `PATH`，安装器会自动回退写入 `~/.gemini/config/mcp_config.json` 与 `~/.gemini/config/skills/bizhi-companion/SKILL.md`（不触碰 `config.json`）。安装后重启 Antigravity 桌面端或刷新 MCP 服务即可。
 
-#### ② Claude Code / Claude Desktop
-- **Claude Code 插件模式**：项目包含 [.claude-plugin/plugin.json](.claude-plugin/plugin.json)，可直接加载插件目录，或由 `install-agent.mjs` 写入 `~/.claude.json` 的 `mcpServers["bizhi-companion"]`。
-- **Claude Desktop**：`install-agent.mjs` 自动写入 `%APPDATA%\Claude\claude_desktop_config.json`（macOS 为 `~/Library/Application Support/Claude/claude_desktop_config.json`）。
+#### ② Claude 桌面端（Claude Desktop）与 Claude Code
+- **Claude 桌面端（Claude Desktop）**：
+  - Windows 上不同安装渠道的配置文件位置不同：`install-agent.mjs --target claude-desktop` 会自动同时探测并更新以下已存在的配置位置（保留 `deploymentMode`、`preferences` 与已有 `mcpServers`）：
+    - `%APPDATA%\Claude\claude_desktop_config.json`（标准桌面安装包）
+    - `%LOCALAPPDATA%\Claude\claude_desktop_config.json`
+    - `%LOCALAPPDATA%\Claude-3p\claude_desktop_config.json`（3p / Cowork 桌面端）
+    - `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\claude_desktop_config.json`（Microsoft Store / MSIX 版）
+  - macOS：`~/Library/Application Support/Claude/claude_desktop_config.json`；Linux：`~/.config/Claude/claude_desktop_config.json`。
+  - 修改后**完全退出并重启 Claude 桌面端**，在输入框工具栏中可看到 `bizhi-companion` 的 23 个工具。
+- **Claude Code**：仓库包含 [.claude-plugin/plugin.json](.claude-plugin/plugin.json)，可直接加载插件目录，或由 `install-agent.mjs --target claude` 写入 `~/.claude.json`。
 
-#### ③ Codex CLI
-- `install-agent.mjs` 幂等写入 `~/.codex/config.toml` 的 `[mcp_servers.bizhi_companion]` 与 `[mcp_servers.bizhi_companion.env]` 段，保留你原有的模型与其它 MCP 配置不被覆盖。
+#### ③ Codex 桌面端 & Codex CLI
+- 运行 `node tools/install-agent.mjs --target codex`（或 `--target codex-desktop`）：
+  1. 幂等写入 `~/.codex/config.toml` 的 `[mcp_servers.bizhi_companion]` 与 `[mcp_servers.bizhi_companion.env]` 段，保留你原有的模型、项目与其它 MCP 配置不被覆盖；
+  2. 同步安装技能指引到 `~/.codex/skills/bizhi-companion/SKILL.md`，使 Codex 桌面端新开对话即可原生识别全部 23 个 MCP 工具与设置用法。
 
-#### ④ DeepSeek Harness（`dsh`）
-- 仓库提供 [adapters/dsh/index.mjs](adapters/dsh/index.mjs) 与 [adapters/dsh/mcp-config.json](adapters/dsh/mcp-config.json)。
-- 运行 `node tools/install-agent.mjs --target dsh --dsh-profile web` 写入 `$DSH_HOME/profiles/web/mcp-servers.json`，也可直接挂载插件包：
+#### ④ DeepSeek Harness 桌面端（`dsh` Desktop）& Web 端
+- DeepSeek Harness 桌面端采用 Cordis 架构，profile 位于 `%USERPROFILE%\.dsh\profiles\desktop\`，通过 **`cordis.patch.yml`** 内的 `@deepseek-ai/dsh-mcp-client` 插件挂载 MCP Server。
+- 运行：
   ```bash
-  dsh plugin --profile web add "D:\RuanJian\BiZhi\ChaJian\adapters\dsh"
+  # 自动探测本机已有的 desktop / web profile 并写入 cordis.patch.yml（默认优先 desktop）
+  node tools/install-agent.mjs --target dsh
+  # 或显式指定 profile：
+  node tools/install-agent.mjs --target dsh --dsh-profile desktop
   ```
+- 安装器会使用唯一注释块 `# >>> bizhi-companion-mcp-start >>>` / `# <<< bizhi-companion-mcp-end <<<` 写入 `- insert:` 条目，完整保留 `agent-default-model`、`ui-chat` 等原有设置；卸载时仅删除该标记块。手动配置可参考 [adapters/dsh/cordis.patch.example.yml](adapters/dsh/cordis.patch.example.yml)。修改后重启 DeepSeek Harness 桌面端即可生效。
 
 ---
 
@@ -350,7 +364,7 @@ ChaJian/
 ├── .claude-plugin/plugin.json   # Claude Code 插件清单与 MCP 定义
 ├── adapters/
 │   ├── claude/.mcp.json         # Claude 独立 MCP 模板
-│   └── dsh/                     # DeepSeek Harness (dsh) 适配器
+│   └── dsh/                     # DeepSeek Harness (dsh) 适配器与 cordis.patch.example.yml
 ├── skills/bizhi-companion/SKILL.md  # Agent 操作技能文档
 ├── rules/AGENTS.md              # 非侵入式插件边界规则
 ├── install-agent.bat            # Windows 一键安装入口

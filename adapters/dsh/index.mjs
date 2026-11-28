@@ -28,7 +28,7 @@ export function apply(ctx, config = {}) {
   if (ctx?.mcp && typeof ctx.mcp.registerServer === 'function') {
     ctx.mcp.registerServer(server.name, server);
   } else if (ctx?.logger && typeof ctx.logger.info === 'function') {
-    ctx.logger.info(`[bizhi-companion] 请将 ${path.join(ADAPTER_DIR, 'mcp-config.json')} 挂载到当前 dsh profile 的 mcpServers`);
+    ctx.logger.info(`[bizhi-companion] 请将 ${path.join(ADAPTER_DIR, 'cordis.patch.example.yml')} 中的 @deepseek-ai/dsh-mcp-client 节点挂载到当前 dsh profile 的 cordis.patch.yml`);
   }
   return server;
 }

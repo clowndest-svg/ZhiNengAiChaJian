@@ -9,8 +9,29 @@ const TOOLS_DIR = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_PLUGIN_ROOT = path.resolve(TOOLS_DIR, '..');
 export const ALL_TARGETS = ['antigravity', 'claude', 'claude-desktop', 'codex', 'dsh'];
 
+const DSH_PATCH_START = '# >>> bizhi-companion-mcp-start >>>';
+const DSH_PATCH_END = '# <<< bizhi-companion-mcp-end <<<';
+
+const TARGET_ALIASES = {
+  agy: 'antigravity',
+  'antigravity-desktop': 'antigravity',
+  'claude-code': 'claude',
+  'claude-desktop': 'claude-desktop',
+  'codex-desktop': 'codex',
+  'dsh-desktop': 'dsh',
+};
+
 function tomlString(value) {
   return JSON.stringify(String(value ?? ''));
+}
+
+function yamlString(value) {
+  return JSON.stringify(String(value ?? ''));
+}
+
+export function normalizeTargetName(raw) {
+  const key = String(raw || '').trim().toLowerCase();
+  return TARGET_ALIASES[key] || key;
 }
 
 export function removeCodexToml(source = '') {
@@ -52,6 +73,55 @@ export function upsertCodexToml(source = '', { command, args = [], env = {} } = 
   return (cleaned ? `${cleaned}\n\n` : '') + block.join('\n') + '\n';
 }
 
+export function removeDshCordisPatch(source = '') {
+  const normalized = String(source || '').replace(/\r\n/g, '\n');
+  const startIdx = normalized.indexOf(DSH_PATCH_START);
+  let next = normalized;
+  if (startIdx >= 0) {
+    const endIdx = normalized.indexOf(DSH_PATCH_END, startIdx);
+    const sliceEnd = endIdx >= 0 ? endIdx + DSH_PATCH_END.length : normalized.length;
+    next = normalized.slice(0, startIdx) + normalized.slice(sliceEnd);
+  }
+  return next.replace(/\n{3,}/g, '\n\n').trimEnd();
+}
+
+export function upsertDshCordisPatch(source = '', { command, args = [], env = {} } = {}) {
+  let cleaned = removeDshCordisPatch(source);
+  cleaned = cleaned.replace(/^\s*\[\]\s*$/gm, '').replace(/\n{3,}/g, '\n\n').trimEnd();
+
+  const block = [
+    DSH_PATCH_START,
+    '- insert:',
+    '    - id: mcp-bizhi-companion',
+    '      name: "@deepseek-ai/dsh-mcp-client"',
+    '      config:',
+    '        serverName: bizhi-companion',
+    '        transport: stdio',
+    `        command: ${yamlString(command)}`,
+  ];
+  if (args.length) {
+    block.push('        args:');
+    for (const arg of args) {
+      block.push(`          - ${yamlString(arg)}`);
+    }
+  } else {
+    block.push('        args: []');
+  }
+
+  const envEntries = Object.entries(env || {}).filter(([k, v]) => (
+    /^[A-Za-z0-9_]+$/.test(k) && v !== undefined && v !== null && String(v) !== ''
+  ));
+  if (envEntries.length) {
+    block.push('        env:');
+    for (const [k, v] of envEntries) {
+      block.push(`          ${k}: ${yamlString(v)}`);
+    }
+  }
+  block.push(DSH_PATCH_END);
+
+  return (cleaned ? `${cleaned}\n` : '') + block.join('\n') + '\n';
+}
+
 export function upsertJsonMcpConfig(existing = {}, { serverName = 'bizhi-companion', command, args = [], env = {}, includeType = false } = {}) {
   const root = existing && typeof existing === 'object' && !Array.isArray(existing) ? structuredClone(existing) : {};
   if (!root.mcpServers || typeof root.mcpServers !== 'object' || Array.isArray(root.mcpServers)) {
@@ -77,15 +147,70 @@ export function removeJsonMcpConfig(existing = {}, serverName = 'bizhi-companion
   return root;
 }
 
-export function claudeDesktopConfigPath({ homeDir = os.homedir(), appDataDir = process.env.APPDATA || '', platform = process.platform } = {}) {
+export function claudeDesktopConfigPaths({
+  homeDir = os.homedir(),
+  appDataDir = process.env.APPDATA || '',
+  localAppDataDir = process.env.LOCALAPPDATA || '',
+  platform = process.platform,
+} = {}) {
   if (platform === 'win32') {
-    const base = appDataDir || path.join(homeDir, 'AppData', 'Roaming');
-    return path.join(base, 'Claude', 'claude_desktop_config.json');
+    const roamingBase = appDataDir || path.join(homeDir, 'AppData', 'Roaming');
+    const localBase = localAppDataDir || path.join(homeDir, 'AppData', 'Local');
+    const candidates = [
+      { file: path.join(roamingBase, 'Claude', 'claude_desktop_config.json'), dir: path.join(roamingBase, 'Claude') },
+      { file: path.join(localBase, 'Claude', 'claude_desktop_config.json'), dir: path.join(localBase, 'Claude') },
+      { file: path.join(localBase, 'Claude-3p', 'claude_desktop_config.json'), dir: path.join(localBase, 'Claude-3p') },
+    ];
+
+    const packagesDir = path.join(localBase, 'Packages');
+    if (fs.existsSync(packagesDir)) {
+      try {
+        for (const entry of fs.readdirSync(packagesDir, { withFileTypes: true })) {
+          if (entry.isDirectory() && entry.name.startsWith('Claude_')) {
+            const pkgClaudeDir = path.join(packagesDir, entry.name, 'LocalCache', 'Roaming', 'Claude');
+            candidates.push({
+              file: path.join(pkgClaudeDir, 'claude_desktop_config.json'),
+              dir: path.join(packagesDir, entry.name),
+            });
+          }
+        }
+      } catch {
+        // Ignore unreadable Packages directory
+      }
+    }
+
+    const found = [];
+    const seen = new Set();
+    for (const item of candidates) {
+      if (fs.existsSync(item.file) || fs.existsSync(item.dir)) {
+        const resolved = path.resolve(item.file);
+        if (!seen.has(resolved)) {
+          seen.add(resolved);
+          found.push(item.file);
+        }
+      }
+    }
+    return found.length ? found : [path.join(roamingBase, 'Claude', 'claude_desktop_config.json')];
   }
   if (platform === 'darwin') {
-    return path.join(homeDir, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+    return [path.join(homeDir, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json')];
   }
-  return path.join(homeDir, '.config', 'Claude', 'claude_desktop_config.json');
+  return [path.join(homeDir, '.config', 'Claude', 'claude_desktop_config.json')];
+}
+
+export function claudeDesktopConfigPath(opts = {}) {
+  return claudeDesktopConfigPaths(opts)[0];
+}
+
+export function resolveDshProfiles({ dshHome, dshProfile = 'auto' } = {}) {
+  const raw = String(dshProfile || '').trim();
+  if (raw && raw.toLowerCase() !== 'auto') {
+    const list = [...new Set(raw.split(',').map((s) => s.trim()).filter(Boolean))];
+    if (list.length) return list;
+  }
+  const profilesDir = path.join(dshHome, 'profiles');
+  const existing = ['desktop', 'web'].filter((name) => fs.existsSync(path.join(profilesDir, name)));
+  return existing.length ? existing : ['desktop'];
 }
 
 export function buildMcpEnv({ reuseData = '', assetsRoot = '', port = '', extra = {} } = {}) {
@@ -140,15 +265,35 @@ function installJsonFile(file, opts) {
   return file;
 }
 
+function syncSkillFile(pluginRoot, skillsDir, { uninstall = false, dryRun = false } = {}) {
+  const srcSkill = path.join(pluginRoot, 'skills', 'bizhi-companion', 'SKILL.md');
+  const destDir = path.join(skillsDir, 'bizhi-companion');
+  const destSkill = path.join(destDir, 'SKILL.md');
+  if (uninstall) {
+    if (!dryRun && fs.existsSync(destDir)) {
+      fs.rmSync(destDir, { recursive: true, force: true });
+    }
+    return destSkill;
+  }
+  if (!fs.existsSync(srcSkill)) return '';
+  if (!dryRun) {
+    fs.mkdirSync(destDir, { recursive: true });
+    fs.copyFileSync(srcSkill, destSkill);
+  }
+  return destSkill;
+}
+
 export function installAgentTargets({
   targets = ['all'],
   uninstall = false,
   reuseData = '',
   assetsRoot = '',
   port = '',
-  dshProfile = 'web',
+  dshProfile = 'auto',
+  mcpOnly = false,
   homeDir = os.homedir(),
   appDataDir = process.env.APPDATA || '',
+  localAppDataDir = process.env.LOCALAPPDATA || '',
   dshHome = process.env.DSH_HOME || path.join(homeDir, '.dsh'),
   platform = process.platform,
   pluginRoot = DEFAULT_PLUGIN_ROOT,
@@ -156,61 +301,118 @@ export function installAgentTargets({
   dryRun = false,
   execImpl = spawnSync,
 } = {}) {
-  const expanded = targets.includes('all') ? ALL_TARGETS : [...new Set(targets)];
+  const normalizedTargets = targets.map(normalizeTargetName).filter(Boolean);
+  const expanded = normalizedTargets.includes('all') ? ALL_TARGETS : [...new Set(normalizedTargets)];
   const mcpEntry = path.join(pluginRoot, 'src', 'mcp-server.js');
   const env = buildMcpEnv({ reuseData, assetsRoot, port });
+  const hasCustomEnv = Object.keys(env).length > 0;
   const results = [];
 
   for (const target of expanded) {
     if (target === 'codex') {
       const file = path.join(homeDir, '.codex', 'config.toml');
-      const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-      const next = uninstall
-        ? removeCodexToml(before) + (before.trim() ? '\n' : '')
-        : upsertCodexToml(before, { command: nodeExe, args: [mcpEntry], env });
-      writeTextSafe(file, next, { dryRun });
-      results.push({ target, ok: true, file, action: uninstall ? 'removed' : 'configured' });
+      const hadFile = fs.existsSync(file);
+      const before = hadFile ? fs.readFileSync(file, 'utf8') : '';
+      const skillFile = syncSkillFile(pluginRoot, path.join(homeDir, '.codex', 'skills'), { uninstall, dryRun });
+      if (!uninstall || hadFile) {
+        const cleaned = removeCodexToml(before);
+        const next = uninstall
+          ? (cleaned ? `${cleaned}\n` : '')
+          : upsertCodexToml(before, { command: nodeExe, args: [mcpEntry], env });
+        writeTextSafe(file, next, { dryRun });
+      }
+      results.push({ target, ok: true, file, ...(skillFile ? { skillFile } : {}), action: uninstall ? 'removed' : 'configured' });
       continue;
     }
 
     if (target === 'claude') {
       const file = path.join(homeDir, '.claude.json');
-      installJsonFile(file, { uninstall, command: nodeExe, args: [mcpEntry], env, includeType: true, dryRun });
+      if (!uninstall || fs.existsSync(file)) {
+        installJsonFile(file, { uninstall, command: nodeExe, args: [mcpEntry], env, includeType: true, dryRun });
+      }
       results.push({ target, ok: true, file, action: uninstall ? 'removed' : 'configured' });
       continue;
     }
 
     if (target === 'claude-desktop') {
-      const file = claudeDesktopConfigPath({ homeDir, appDataDir, platform });
-      installJsonFile(file, { uninstall, command: nodeExe, args: [mcpEntry], env, includeType: false, dryRun });
-      results.push({ target, ok: true, file, action: uninstall ? 'removed' : 'configured' });
+      const files = claudeDesktopConfigPaths({ homeDir, appDataDir, localAppDataDir, platform });
+      for (const file of files) {
+        if (!uninstall || fs.existsSync(file)) {
+          installJsonFile(file, { uninstall, command: nodeExe, args: [mcpEntry], env, includeType: false, dryRun });
+        }
+      }
+      results.push({ target, ok: true, file: files[0], files, action: uninstall ? 'removed' : 'configured' });
       continue;
     }
 
     if (target === 'dsh') {
-      const file = path.join(dshHome, 'profiles', dshProfile, 'mcp-servers.json');
-      installJsonFile(file, {
-        uninstall,
-        command: nodeExe,
-        args: [mcpEntry],
-        env: { ...env, BIZHI_AGENT_CLI: 'dsh' },
-        includeType: false,
-        dryRun,
-      });
+      const profiles = resolveDshProfiles({ dshHome, dshProfile });
+      const files = [];
+      for (const profile of profiles) {
+        const patchFile = path.join(dshHome, 'profiles', profile, 'cordis.patch.yml');
+        const hadFile = fs.existsSync(patchFile);
+        if (uninstall && !hadFile) {
+          files.push(patchFile);
+          continue;
+        }
+        const before = hadFile ? fs.readFileSync(patchFile, 'utf8') : '';
+        const cleaned = removeDshCordisPatch(before);
+        const next = uninstall
+          ? (cleaned ? `${cleaned}\n` : '[]\n')
+          : upsertDshCordisPatch(before, {
+            command: nodeExe,
+            args: [mcpEntry],
+            env: { ...env, BIZHI_AGENT_CLI: 'dsh' },
+          });
+        writeTextSafe(patchFile, next, { dryRun });
+        files.push(patchFile);
+      }
       results.push({
         target,
         ok: true,
-        file,
+        profiles,
+        file: files[0],
+        files,
         action: uninstall ? 'removed' : 'configured',
-        hint: `也可在 dsh 中安装插件目录：dsh plugin --profile ${dshProfile} add "${path.join(pluginRoot, 'adapters', 'dsh')}"`,
       });
       continue;
     }
 
     if (target === 'antigravity') {
       const agyExe = platform === 'win32' ? 'agy.exe' : 'agy';
-      const args = uninstall
-        ? ['mcp', 'remove', 'bizhi-companion']
+      const agySkillDir = path.join(homeDir, '.gemini', 'config', 'skills');
+      const agyMcpFile = path.join(homeDir, '.gemini', 'config', 'mcp_config.json');
+
+      if (uninstall) {
+        const pluginArgs = ['plugin', 'uninstall', 'bizhi-companion'];
+        const mcpArgs = ['mcp', 'remove', 'bizhi-companion'];
+        if (dryRun) {
+          results.push({
+            target,
+            ok: true,
+            dryRun: true,
+            command: `${agyExe} ${pluginArgs.join(' ')} ; ${agyExe} ${mcpArgs.join(' ')}`,
+            action: 'would-remove',
+          });
+          continue;
+        }
+        const pRes = execImpl(agyExe, pluginArgs, { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+        const mRes = execImpl(agyExe, mcpArgs, { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+        if (fs.existsSync(agyMcpFile)) {
+          installJsonFile(agyMcpFile, { uninstall: true, dryRun });
+        }
+        const skillFile = syncSkillFile(pluginRoot, agySkillDir, { uninstall: true, dryRun });
+        if (pRes.error?.code === 'ENOENT' && mRes.error?.code === 'ENOENT') {
+          results.push({ target, ok: true, file: agyMcpFile, skillFile, fallback: 'global-config', action: 'removed' });
+        } else {
+          results.push({ target, ok: true, skillFile, action: 'removed' });
+        }
+        continue;
+      }
+
+      const useFullPlugin = !hasCustomEnv && !mcpOnly;
+      const cliArgs = useFullPlugin
+        ? ['plugin', 'install', pluginRoot]
         : [
             'mcp',
             'add',
@@ -219,25 +421,50 @@ export function installAgentTargets({
             nodeExe,
             mcpEntry,
           ];
+
       if (dryRun) {
-        results.push({ target, ok: true, dryRun: true, command: [agyExe, ...args].join(' '), action: uninstall ? 'would-remove' : 'would-configure' });
+        results.push({
+          target,
+          ok: true,
+          dryRun: true,
+          mode: useFullPlugin ? 'plugin' : 'mcp+skill',
+          command: [agyExe, ...cliArgs].join(' '),
+          action: 'would-configure',
+        });
         continue;
       }
-      const res = execImpl(agyExe, args, { encoding: 'utf8', windowsHide: true, timeout: 15000 });
-      if (res.error || res.status !== 0) {
+
+      const res = execImpl(agyExe, cliArgs, { encoding: 'utf8', windowsHide: true, timeout: 15000 });
+      if (!res.error && res.status === 0) {
+        let skillFile = '';
+        if (!useFullPlugin) {
+          skillFile = syncSkillFile(pluginRoot, agySkillDir, { uninstall: false, dryRun });
+        }
+        results.push({
+          target,
+          ok: true,
+          mode: useFullPlugin ? 'plugin' : 'mcp+skill',
+          ...(skillFile ? { skillFile } : {}),
+          action: 'configured',
+        });
+      } else if (res.error?.code === 'ENOENT') {
+        installJsonFile(agyMcpFile, { uninstall: false, command: nodeExe, args: [mcpEntry], env, includeType: false, dryRun });
+        const skillFile = syncSkillFile(pluginRoot, agySkillDir, { uninstall: false, dryRun });
+        results.push({
+          target,
+          ok: true,
+          mode: 'fallback-global-config',
+          file: agyMcpFile,
+          ...(skillFile ? { skillFile } : {}),
+          action: 'configured',
+        });
+      } else {
         results.push({
           target,
           ok: false,
           skipped: true,
           reason: String(res.stderr || res.error?.message || `exit ${res.status}`).trim(),
           hint: `请手动运行：agy mcp add bizhi-companion "${nodeExe}" "${mcpEntry}" ；或安装完整插件包：agy plugin install "${pluginRoot}"`,
-        });
-      } else {
-        results.push({
-          target,
-          ok: true,
-          action: uninstall ? 'removed' : 'configured',
-          hint: `如需同时加载技能与规则，可运行：agy plugin install "${pluginRoot}"`,
         });
       }
       continue;
@@ -250,7 +477,7 @@ export function installAgentTargets({
 }
 
 function parseCliArgs(argv) {
-  const opts = { targets: [], uninstall: false, reuseData: '', assetsRoot: '', port: '', dshProfile: 'web', dryRun: false };
+  const opts = { targets: [], uninstall: false, reuseData: '', assetsRoot: '', port: '', dshProfile: 'auto', mcpOnly: false, dryRun: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--target' && argv[i + 1]) opts.targets.push(...argv[++i].split(',').map((s) => s.trim()).filter(Boolean));
@@ -259,6 +486,7 @@ function parseCliArgs(argv) {
     else if (arg === '--assets-root' && argv[i + 1]) opts.assetsRoot = argv[++i];
     else if (arg === '--port' && argv[i + 1]) opts.port = argv[++i];
     else if (arg === '--dsh-profile' && argv[i + 1]) opts.dshProfile = argv[++i];
+    else if (arg === '--mcp-only') opts.mcpOnly = true;
     else if (arg === '--dry-run') opts.dryRun = true;
     else if (arg === '--help' || arg === '-h') opts.help = true;
   }
@@ -271,12 +499,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
   if (opts.help) {
     console.log([
       '用法: node tools/install-agent.mjs [选项]',
-      '  --target <antigravity,claude,claude-desktop,codex,dsh|all>  指定目标 Agent（默认 all）',
+      '  --target <antigravity,claude,claude-desktop,codex,dsh|all>  指定目标 Agent（默认 all，支持 *-desktop 别名）',
       '  --reuse-data <data目录路径>    复用已有 BiZhi 的 data/、settings.json、persona.md 与重资产',
       '  --assets-root <目录路径>       指定 asr/voice/snowluma/napcat 所在目录',
       '  --port <端口号>                覆盖默认端口（默认 7788）',
-      '  --dsh-profile <profile>        dsh profile 名称（默认 web）',
-      '  --uninstall                    卸载 MCP 配置',
+      '  --dsh-profile <profile>        dsh profile 名称或逗号列表（默认 auto：自动探测 desktop / web）',
+      '  --mcp-only                     Antigravity 强制使用 mcp add + skill 而非整包 plugin install',
+      '  --uninstall                    卸载配置（不删除记忆与个人设置数据）',
       '  --dry-run                      仅预览，不写入文件',
     ].join('\n'));
     process.exit(0);

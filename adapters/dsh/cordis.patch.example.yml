@@ -1,0 +1,18 @@
+# DeepSeek Harness (`dsh`) 桌面端 / Web 端 cordis.patch.yml 挂载示例
+# 通常位于：%USERPROFILE%\.dsh\profiles\desktop\cordis.patch.yml
+# 推荐使用自动安装器自动写入并保留已有配置：
+#   node tools/install-agent.mjs --target dsh
+
+# >>> bizhi-companion-mcp-start >>>
+- insert:
+    - id: mcp-bizhi-companion
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: bizhi-companion
+        transport: stdio
+        command: "node"
+        args:
+          - "D:\\RuanJian\\BiZhi\\ChaJian\\src\\mcp-server.js"
+        env:
+          BIZHI_AGENT_CLI: "dsh"
+# <<< bizhi-companion-mcp-end <<<
